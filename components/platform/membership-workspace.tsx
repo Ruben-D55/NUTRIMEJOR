@@ -15,7 +15,7 @@ function benefitsOf(plan: PlatformRecord): Benefit[] {
 
 function benefitLimit(benefit: Benefit) {
   if (!benefit.enabled) return "No incluido";
-  if (benefit.quota == null) return "Ilimitado";
+  if (benefit.quota == null) return benefit.measure ? "Ilimitado" : "Incluido";
   const units: Record<string, string> = { patients: "pacientes", documents: "documentos/mes", runs: "generaciones/mes" };
   return `Hasta ${benefit.quota} ${units[benefit.measure || ""] || benefit.measure || "usos"}`;
 }
@@ -34,16 +34,20 @@ export function MembershipWorkspace() {
     try {
       setLoading(true);
       setError("");
-      const [plansResponse, currentResponse, entitlementResponse, historyResponse] = await Promise.all([
+      const [plansResponse, currentResponse, entitlementResponse, historyResponse, patientCount] = await Promise.all([
         platformRequest("/api/platform/subscriptions/plans"),
         platformRequest<PlatformRecord>("/api/platform/subscriptions/subscriptions/current"),
         platformRequest("/api/platform/subscriptions/entitlements"),
         platformRequest("/api/platform/subscriptions/subscriptions/current/history"),
+        platformRequest<{ used: number }>("/api/patients/active-count"),
       ]);
       const entitlement = entitlementResponse as Record<string, unknown>;
       setPlans(recordList(plansResponse));
       setCurrent(currentResponse);
-      setFeatures(Array.isArray(entitlement.features) ? entitlement.features as Benefit[] : []);
+      const benefits: Benefit[] = Array.isArray(entitlement.features) ? entitlement.features : [];
+      setFeatures(benefits.map(feature => feature.code === "patients.active"
+        ? { ...feature, used: patientCount.used, remaining: feature.quota == null ? null : Math.max(0, feature.quota - patientCount.used) }
+        : feature));
       setHistory(recordList(historyResponse));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo cargar la membresía.");
@@ -105,7 +109,7 @@ export function MembershipWorkspace() {
     {!plans.length ? <EmptyState title="No hay planes" detail="El catálogo de membresías no está disponible."/> : <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
       {plans.map((plan) => {
         const benefits = benefitsOf(plan);
-        const isCurrent = current?.planCode === plan.code;
+        const isCurrent = current?.planCode === plan.code && ["active", "trialing"].includes(String(current?.status));
         return <article className={`card overflow-hidden ${isCurrent ? "ring-2 ring-emerald-600" : ""}`} key={String(plan.code)}>
           <div className="border-b p-6 dark:border-emerald-800">
             <div className="flex items-start justify-between gap-3">

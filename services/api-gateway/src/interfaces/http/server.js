@@ -16,6 +16,31 @@ const publicIdentityRoutes = new Set([
   "POST /v1/password-resets/confirm",
 ]);
 
+async function checkMembership(config, actor, feature, id) {
+  const path = `/v1/internal/organizations/${encodeURIComponent(actor.organizationId)}/entitlements`;
+  try {
+    const response = await fetch(config.serviceUrls.subscriptions + path, {
+      headers: { ...signedHeaders(config.serviceKey, "GET", path), "x-correlation-id": id },
+      signal: AbortSignal.timeout(config.timeoutMs),
+    });
+    if (!response.ok) throw new Error();
+    const snapshot = await response.json();
+    if (snapshot.features.some(item => item.code === feature && item.enabled)) return null;
+    return { status: 403, code: "FEATURE_NOT_ENTITLED", error: "La membresía no habilita esta operación." };
+  } catch {
+    return { status: 503, code: "SUBSCRIPTIONS_UNAVAILABLE", error: "No se pudo comprobar la membresía." };
+  }
+}
+
+function writeFeature(service, path, body) {
+  if (service === "clinical") return "clinical.basic";
+  if (service === "nutrition") return body?.recall24h ? "nutrition.recall24h" : "nutrition.basic";
+  if (service === "measurements") return body?.labPanels?.length ? "measurements.biochemistry" : "measurements.basic";
+  if (service === "planning") return "planning.manual";
+  if (service === "documents" && path.startsWith("/v1/templates")) return "documents.templates";
+  return null;
+}
+
 function correlationId(request) {
   const supplied = String(request.headers["x-correlation-id"] || request.headers["x-request-id"] || "");
   return /^[A-Za-z0-9._:-]{8,128}$/.test(supplied) ? supplied : randomUUID();
@@ -181,6 +206,9 @@ export function createServer(config, verifier, limiter, breaker, observability =
       const route = resolveRoute(url.pathname, url.search);
       if (!route) return send(response, 404, { error: "Ruta de gateway no encontrada.", code: "ROUTE_NOT_FOUND" }, id, corsPolicy.headers);
       service = route.service;
+      if (new URL(route.upstreamPath, "http://internal").pathname.toLowerCase().startsWith("/v1/internal/")) {
+        return send(response, 404, { error: "Ruta no encontrada." }, id, corsPolicy.headers);
+      }
       const publicRequest = isPublic(route, method);
       const sensitive = publicRequest && route.service === "identity";
       const ipLimit = limiter.check(clientIp(request), null, sensitive);
@@ -208,6 +236,11 @@ export function createServer(config, verifier, limiter, breaker, observability =
         }
         if (!authorize(actor, route.service, method, upstreamUrl, authorizationBody)) {
           return send(response, 403, { error: "No tienes permisos para esta operación.", code: "FORBIDDEN" }, id, corsPolicy.headers);
+        }
+        const feature = method === "GET" ? null : writeFeature(route.service, upstreamUrl.pathname, authorizationBody);
+        if (feature) {
+          const denied = await checkMembership(config, actor, feature, id);
+          if (denied) return send(response, denied.status, { code: denied.code, error: denied.error }, id, corsPolicy.headers);
         }
       }
       const result = await forward(request, route, body, id, config, breaker, telemetry, metrics, rootSpan);

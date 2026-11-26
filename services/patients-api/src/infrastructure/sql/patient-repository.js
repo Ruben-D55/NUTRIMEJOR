@@ -1,3 +1,4 @@
+import { conflict } from "../../domain/errors.js";
 import { database, sql } from "./database.js";
 
 const patientSelect = `SELECT IdPaciente AS id, Nombres AS names, Apellidos AS lastNames,
@@ -30,7 +31,29 @@ function eventPayload(eventType, aggregateId, actor, data) {
   });
 }
 
+async function checkCapacity(transaction, actor, patient, quota, existingId = null) {
+  if (quota == null || patient.status !== "Activo") return;
+  const result = await new sql.Request(transaction)
+    .input("org", sql.UniqueIdentifier, actor.organizationId)
+    .input("id", sql.UniqueIdentifier, existingId)
+    .query(`SELECT COUNT(*) AS total,
+                   COUNT(CASE WHEN IdPaciente=@id THEN 1 END) AS alreadyActive
+            FROM Pacientes WITH (UPDLOCK, HOLDLOCK)
+            WHERE IdOrganizacion=@org AND EliminadoEn IS NULL AND Estado='Activo'`);
+  const { total, alreadyActive } = result.recordset[0];
+  if (!alreadyActive && total >= quota) {
+    throw conflict(`El plan permite hasta ${quota} pacientes activos. Inactiva una ficha para liberar un cupo.`, "QUOTA_EXCEEDED");
+  }
+}
+
 export class SqlPatientRepository {
+  async activeCount(actor) {
+    const pool = await database();
+    const result = await requestFor(pool, actor).query(`SELECT COUNT(*) AS used FROM Pacientes
+      WHERE IdOrganizacion=@organizationId AND EliminadoEn IS NULL AND Estado='Activo'`);
+    return result.recordset[0];
+  }
+
   async list(actor, filters) {
     const pool = await database();
     const cursor = decodeCursor(filters.cursor);
@@ -94,11 +117,12 @@ export class SqlPatientRepository {
     return result.recordset[0] || null;
   }
 
-  async create(actor, patient) {
+  async create(actor, patient, quota) {
     const pool = await database();
     const transaction = new sql.Transaction(pool);
     await transaction.begin();
     try {
+      await checkCapacity(transaction, actor, patient, quota);
       const result = await this.patientRequest(new sql.Request(transaction), actor, patient)
         .query(`INSERT INTO Pacientes
           (IdOrganizacion, IdNutricionista, CreadoPor, Nombres, Apellidos, NombrePreferido,
@@ -123,11 +147,12 @@ export class SqlPatientRepository {
     }
   }
 
-  async update(actor, id, patient) {
+  async update(actor, id, patient, quota) {
     const pool = await database();
     const transaction = new sql.Transaction(pool);
     await transaction.begin();
     try {
+      await checkCapacity(transaction, actor, patient, quota, id);
       const result = await this.patientRequest(new sql.Request(transaction), actor, patient)
         .input("id", sql.UniqueIdentifier, id)
         .input("expectedVersion", sql.Int, patient.version || null)

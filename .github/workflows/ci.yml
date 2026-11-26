@@ -103,6 +103,8 @@ jobs:
           done
           docker compose --profile full logs --no-color --tail 100 web
           exit 1
+      - name: Verify Basic membership capacity and enforcement
+        run: node scripts/smoke-basic-capacity.mjs
       - name: Run browser journeys
         run: |
           set -a

@@ -48,6 +48,9 @@ export function createServer(patients, identity, config, readiness) {
       }
       const actor = await identity.authenticate(request.headers.authorization, requestId);
 
+      if (url.pathname === "/v1/patients/active-count" && request.method === "GET") {
+        return send(response, 200, await patients.activeCount(actor), requestId);
+      }
       if (url.pathname === "/v1/patients" && request.method === "GET") {
         return send(response, 200, await patients.list(actor, {
           query: url.searchParams.get("q") || "",

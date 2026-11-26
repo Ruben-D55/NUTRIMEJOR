@@ -90,4 +90,9 @@ test("rejects missing tokens and origins outside the CORS allowlist", async (con
   });
   assert.equal(denied.status, 403);
   assert.equal((await denied.json()).code, "CORS_DENIED");
+
+  for (const path of ["internal", "INTERNAL", "Internal"]) {
+    const internal = await fetch(`http://127.0.0.1:${gatewayPort}/api/v1/subscriptions/${path}/organizations/test/entitlements`);
+    assert.equal(internal.status, 404, "Internal routes must never be exposed by the public gateway");
+  }
 });

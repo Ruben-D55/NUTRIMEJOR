@@ -1,3 +1,4 @@
+import { patientLimit } from "./infrastructure/subscriptions/patient-limit.js";
 import { config } from "./config.js";
 import { PatientService } from "./application/patient-service.js";
 import { IdentityClient } from "./infrastructure/identity/identity-client.js";
@@ -9,7 +10,7 @@ import { startOutboxPublisher } from "./infrastructure/messaging/outbox-publishe
 
 await database();
 
-const patients = new PatientService(new SqlPatientRepository());
+const patients = new PatientService(new SqlPatientRepository(), patientLimit(config));
 const identity = new IdentityClient(config);
 startOutboxPublisher(new SqlOutboxRepository(), config);
 

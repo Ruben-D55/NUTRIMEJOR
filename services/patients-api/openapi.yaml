@@ -9,6 +9,20 @@ security:
     serviceNonce: []
     serviceSignature: []
 paths:
+  /v1/patients/active-count:
+    get:
+      summary: Consultar pacientes activos de la organización para la cuota de membresía
+      responses:
+        '200':
+          description: Cantidad de fichas activas no archivadas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [used]
+                properties:
+                  used: { type: integer, minimum: 0 }
+        '403': { description: El rol paciente no puede consultar la cuota de la organización }
   /v1/patients:
     get:
       summary: Buscar pacientes

@@ -18,6 +18,7 @@ test("el BFF conserva los bytes y el contenido del PDF generado", async ({ page 
   await page.getByLabel("Nombres *").fill("PDF");
   await page.getByLabel("Apellidos *").fill(`Prueba ${stamp}`);
   await page.getByRole("button", { name: "Registrar paciente" }).click();
+  await expect(page).not.toHaveURL(/\/nuevo$/);
 
   await page.goto("/documentos");
   await page.getByRole("button", { name: "Generar PDF" }).click();

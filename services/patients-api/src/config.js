@@ -7,6 +7,7 @@ export const config = {
   serviceName: "patients-api",
   port: integer(process.env.PORT, 4002),
   serviceKey: process.env.SERVICE_API_KEY || "",
+  subscriptionsUrl: process.env.SUBSCRIPTIONS_API_URL || "http://localhost:4004",
   identityUrl: process.env.IDENTITY_API_URL || "http://localhost:4001",
   identityTimeoutMs: integer(process.env.IDENTITY_TIMEOUT_MS, 3000),
   rabbitmqUrl: process.env.RABBITMQ_URL || "",

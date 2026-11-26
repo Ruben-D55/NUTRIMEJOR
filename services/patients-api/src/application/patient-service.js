@@ -73,7 +73,12 @@ const historySchema = z.object({
 });
 
 export class PatientService {
-  constructor(repository) { this.repository = repository; }
+  constructor(repository, patientLimit) { this.repository = repository; this.patientLimit = patientLimit; }
+
+  async activeCount(actor) {
+    if (actor.organizationRole === "PATIENT") throw forbidden();
+    return this.repository.activeCount(actor);
+  }
 
   async list(actor, input = {}) {
     if (actor.organizationRole === "PATIENT") throw forbidden();
@@ -96,7 +101,7 @@ export class PatientService {
     if (await this.repository.findDuplicate(actor, patient)) {
       throw conflict("Ya existe un paciente con el mismo documento o correo.", "PATIENT_DUPLICATE");
     }
-    return this.repository.create(actor, patient);
+    return this.repository.create(actor, patient, await this.patientLimit(actor.organizationId));
   }
 
   async update(actor, id, input) {
@@ -106,7 +111,7 @@ export class PatientService {
     if (await this.repository.findDuplicate(actor, patient, patientId)) {
       throw conflict("Ya existe un paciente con el mismo documento o correo.", "PATIENT_DUPLICATE");
     }
-    const updated = await this.repository.update(actor, patientId, patient);
+    const updated = await this.repository.update(actor, patientId, patient, await this.patientLimit(actor.organizationId));
     if (!updated) throw notFound();
     return updated;
   }

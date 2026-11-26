@@ -1,0 +1,2 @@
+DELETE FROM PlanFeatures WHERE FeatureCode IN ('clinical.basic', 'clinical.background', 'patients.profile', 'nutrition.basic', 'measurements.basic', 'measurements.comparison', 'measurements.biochemistry', 'planning.energy', 'planning.menu', 'documents.templates');
+DELETE FROM Features WHERE Code IN ('clinical.basic', 'clinical.background', 'patients.profile', 'nutrition.basic', 'measurements.basic', 'measurements.comparison', 'measurements.biochemistry', 'planning.energy', 'planning.menu', 'documents.templates');

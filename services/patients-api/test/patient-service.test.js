@@ -25,7 +25,7 @@ test("create validates and delegates the patient to its repository", async () =>
       received = { user, patient };
       return { id: "4bd49bf1-95f7-4762-a3c5-cdd064812d31" };
     },
-  });
+  }, async () => 50);
   const result = await service.create(actor, validPatient);
   assert.equal(received.user.id, 4);
   assert.equal(received.patient.names, "Lucía");
