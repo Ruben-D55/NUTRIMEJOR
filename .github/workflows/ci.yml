@@ -112,7 +112,16 @@ jobs:
           set -a
           source .env
           set +a
-          npm run test:e2e
+          # Each file has independent accounts; reset the gateway's in-memory
+          # counters between groups so CI does not exhaust the shared login IP.
+          failed=0
+          for spec in tests/e2e/*.spec.ts; do
+            docker compose restart api-gateway
+            curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:4080/health/ready > /dev/null
+            name=$(basename "$spec" .spec.ts)
+            PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/$name" npx playwright test "$spec" --output="test-results/$name" || failed=1
+          done
+          exit "$failed"
         env:
           CI: true
           E2E_BASE_URL: http://127.0.0.1:3000
