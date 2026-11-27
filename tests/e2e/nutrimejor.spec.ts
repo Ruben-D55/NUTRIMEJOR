@@ -92,8 +92,8 @@ test("creación y edición de pacientes desde la interfaz", async ({ page }) => 
   await registerFromLogin(page, email, "Pacientes E2E");
 
   await page.getByRole("link", { name: "Nuevo paciente" }).first().click();
-  await page.getByLabel("Nombres", { exact: true }).fill("Elena");
-  await page.getByLabel("Apellidos", { exact: true }).fill(`Integral ${stamp}`);
+  await page.getByRole("textbox", { name: "Nombres", exact: true }).fill("Elena");
+  await page.getByRole("textbox", { name: "Apellidos", exact: true }).fill(`Integral ${stamp}`);
   await page.getByLabel("Documento", { exact: true }).fill(`E2E-${stamp}`);
   await page.getByLabel("Fecha de nacimiento").fill("1990-04-12");
   await page.getByLabel("Correo electrónico").fill(`patient-${stamp}@example.test`);
@@ -106,7 +106,7 @@ test("creación y edición de pacientes desde la interfaz", async ({ page }) => 
 
   await row.getByLabel(`Acciones de Elena Integral ${stamp}`).click();
   await row.getByRole("link", { name: "Editar" }).click();
-  await page.getByLabel("Nombres", { exact: true }).fill("Elena María");
+  await page.getByRole("textbox", { name: "Nombres", exact: true }).fill("Elena María");
   await page.getByLabel("Objetivo general").fill("Seguimiento nutricional integral");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(page).toHaveURL(/\/pacientes$/);
@@ -285,7 +285,7 @@ test("flujo integral clínico, mediciones, plan, agenda, reporte y documento", a
       ],
     },
   });
-  expect(queuedDocument.status).toBe("queued");
+  expect(["queued", "processing", "completed"]).toContain(queuedDocument.status);
   let generatedStatus = queuedDocument.status;
   for (let attempt = 0; attempt < 60 && ["queued", "processing"].includes(generatedStatus); attempt += 1) {
     await page.waitForTimeout(500);

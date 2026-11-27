@@ -62,8 +62,30 @@ paths:
       responses:
         '200': { description: Plantillas activas de la organización }
     post:
+      description: Logo, firma, firmante y diseño minimalista requieren documents.professional (Pro o Sport).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, documentType, definition]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 200 }
+                documentType: { type: string, enum: [meal_plan, progress_report, clinical_summary, recommendations] }
+                definition:
+                  type: object
+                  properties:
+                    organizationName: { type: string, maxLength: 200 }
+                    primaryColor: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+                    footer: { type: string, maxLength: 300 }
+                    layout: { type: string, enum: [classic, minimal] }
+                    signerName: { type: string, maxLength: 150 }
+                    logoDataUri: { type: string, maxLength: 280000, description: PNG en data URI, hasta un millón de píxeles }
+                    signatureDataUri: { type: string, maxLength: 280000, description: PNG en data URI, hasta un millón de píxeles }
       responses:
         '201': { description: Plantilla versionada creada }
+        '403': { description: Personalización profesional no incluida en la membresía }
   /v1/generated-documents:
     get:
       parameters:

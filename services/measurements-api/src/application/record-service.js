@@ -37,6 +37,9 @@ export class RecordService {
   async create(actor, input) {
     assertAccess(actor, null, true);
     const parsed = recordInput.parse(input);
+    if (parsed.labPanels.some(panel => panel.results.some(result => result.referenceLow !== null || result.referenceHigh !== null))) {
+      await this.entitlements.assert(actor.organizationId, "biochemistry.advanced");
+    }
     if (parsed.advancedMeasurements.length || parsed.bodyComposition.length) {
       await this.entitlements.assert(actor.organizationId, "measurements.advanced");
     }

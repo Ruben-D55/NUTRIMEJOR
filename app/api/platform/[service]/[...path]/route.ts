@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { proxyService, type ServiceName } from "@/lib/server/service-client";
 
 const allowedServices = new Set<ServiceName>([
+  "catalogs",
   "subscriptions",
   "clinical",
   "measurements",

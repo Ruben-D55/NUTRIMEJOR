@@ -184,7 +184,7 @@ components:
         heightCm: { type: number, exclusiveMinimum: 0, maximum: 300 }
         ageYears: { type: integer, minimum: 1, maximum: 130 }
         sex: { type: string, enum: [male, female] }
-        formulaCode: { type: string, enum: [MIFFLIN_ST_JEOR], default: MIFFLIN_ST_JEOR }
+        formulaCode: { type: string, enum: [MIFFLIN_ST_JEOR, HARRIS_BENEDICT_1918], default: MIFFLIN_ST_JEOR }
         activityFactor: { type: number, minimum: 1, maximum: 3 }
         thermicEffectPercent: { type: number, minimum: 0, maximum: 30, default: 10 }
         macroPercentages:

@@ -105,6 +105,8 @@ jobs:
           exit 1
       - name: Verify Basic membership capacity and enforcement
         run: node scripts/smoke-basic-capacity.mjs
+      - name: Verify Pro membership and downgrade protection
+        run: node scripts/smoke-pro-membership.mjs
       - name: Run browser journeys
         run: |
           set -a

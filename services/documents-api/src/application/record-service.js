@@ -1,6 +1,6 @@
 import { recordId, recordInput, statusInput } from "../domain/record.js";
 import { forbidden, notFound } from "../domain/errors.js";
-import { accessInput, generationInput, patientId, templateInput } from "../domain/generation.js";
+import { accessInput, generationInput, patientId, templateInput, professionalTemplate } from "../domain/generation.js";
 import { DomainError } from "../domain/errors.js";
 
 export class RecordService {
@@ -46,9 +46,11 @@ export class RecordService {
     return item;
   }
 
-  createTemplate(actor, input) {
+  async createTemplate(actor, input) {
     if (["PATIENT", "ASSISTANT"].includes(actor.organizationRole)) throw forbidden();
-    return this.generation.createTemplate(actor, templateInput.parse(input));
+    const parsed=templateInput.parse(input);
+    if(professionalTemplate(parsed.definition)) await this.entitlements.assert(actor.organizationId,"documents.professional");
+    return this.generation.createTemplate(actor, parsed);
   }
 
   templates(actor, type) {
@@ -58,6 +60,11 @@ export class RecordService {
   async generate(actor, input) {
     if (["PATIENT", "ASSISTANT"].includes(actor.organizationRole)) throw forbidden();
     const parsed = generationInput.parse(input);
+    if (parsed.templateId) {
+      const template=(await this.generation.templates(actor,parsed.documentType)).find(t=>t.id===parsed.templateId);
+      if(!template) throw notFound("Plantilla no encontrada para este tipo de documento.");
+      if(professionalTemplate(template.definition)) await this.entitlements.assert(actor.organizationId,"documents.professional");
+    }
     await this.entitlements.consume(actor.organizationId, "documents.pdf");
     const result = await this.generation.create(actor, parsed);
     if (result.templateNotFound) throw notFound("Plantilla no encontrada.");

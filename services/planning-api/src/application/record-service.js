@@ -41,6 +41,9 @@ export class RecordService {
   async create(actor, input, context = {}) {
     assertAccess(actor, null, true);
     const parsed = recordInput.parse(input);
+    if (parsed.requirement.formulaCode !== "MIFFLIN_ST_JEOR" || parsed.requirement.nutrientTargets.length) {
+      await this.entitlements.assert(actor.organizationId, "nutrition.advanced", context.requestId);
+    }
     const requirements = calculateRequirements(parsed.requirement);
     const mealDistribution = calculateMealDistribution(parsed.mealDistribution, requirements);
     const days = await Promise.all(parsed.days.map(async (day) => ({
@@ -99,6 +102,9 @@ export class RecordService {
   async generate(actor, input, context = {}) {
     assertAccess(actor);
     const parsed = generatorInput.parse(input);
+    if (parsed.requirement.formulaCode !== "MIFFLIN_ST_JEOR" || parsed.requirement.nutrientTargets.length) {
+      await this.entitlements.assert(actor.organizationId, "nutrition.advanced", context.requestId);
+    }
     const requirements = calculateRequirements(parsed.requirement);
     const snapshots = await Promise.all(parsed.candidateItems.map(async (item) => ({
       ...item,
@@ -107,6 +113,9 @@ export class RecordService {
         : await this.catalogs.getRecipe(item.catalogId, context),
     })));
     const eligible = snapshots.filter((item) => !findRestrictionViolation(item.snapshot, parsed.restrictions));
+    if (eligible.some(item => !nutrientsForCatalogItem(item.snapshot,item.catalogType,item.catalogType==="food"?100:1).some(n=>n.nutrientCode==="energy_kcal" && n.amount>0 && n.complete!==false))) {
+      throw new DomainError("Completa el aporte energético de los candidatos antes de generar el menú.",422,"MISSING_ENERGY_DATA");
+    }
     if (!eligible.length) {
       throw new DomainError("Ningún candidato cumple las restricciones del paciente.", 422, "NO_SAFE_GENERATOR_CANDIDATES");
     }
@@ -173,6 +182,7 @@ export class RecordService {
 
   async substitutions(actor, input, context = {}) {
     assertAccess(actor);
+    await this.entitlements.assert(actor.organizationId, "planning.substitutions", context.requestId);
     const parsed = substitutionInput.parse(input);
     const originalSnapshot = parsed.original.catalogType === "food"
       ? await this.catalogs.getFood(parsed.original.catalogId, context)
@@ -217,16 +227,24 @@ export class RecordService {
 
   async shoppingList(actor, id) {
     assertAccess(actor);
+    await this.entitlements.assert(actor.organizationId, "planning.shopping");
     const plan = await this.get(actor, id);
     const totals = new Map();
     for (const day of plan.days || []) {
       for (const meal of day.meals || []) {
         for (const item of meal.items || []) {
-          const name = item.catalogSnapshot?.name || item.catalogId;
-          const key = `${name}|${item.amountUnit}`;
-          const current = totals.get(key) || { name, unit: item.amountUnit, amount: 0 };
-          current.amount += Number(item.amount);
-          totals.set(key, current);
+          const snapshot = item.catalogSnapshot;
+          const ingredients = item.catalogType === "recipe"
+            ? (snapshot.ingredients || []).map(ingredient => ({
+                id:ingredient.foodId, name:ingredient.foodSnapshot?.name || ingredient.foodId,
+                amount:Number(ingredient.amountGrams) / Number(snapshot.servings) * Number(item.amount), unit:"g"
+              }))
+            : [{id:item.catalogId,name:snapshot?.name || item.catalogId,amount:Number(item.amount),unit:item.amountUnit}];
+          for (const ingredient of ingredients) {
+            const key = `${ingredient.id}|${ingredient.unit}`;
+            const current=totals.get(key)||{name:ingredient.name,unit:ingredient.unit,amount:0};
+            current.amount+=ingredient.amount;totals.set(key,current);
+          }
         }
       }
     }

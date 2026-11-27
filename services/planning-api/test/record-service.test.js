@@ -88,6 +88,7 @@ test("ranks safe food substitutions and removes allergy matches", async () => {
   const service = new RecordService(
     { recordSubstitutions: async (_actor, _input, result) => { recorded = result; } },
     { getFood: async (id) => foods[id] },
+    { assert: async (_org, feature) => assert.equal(feature, "planning.substitutions") },
   );
   const result = await service.substitutions({ id: 7 }, {
     patientId, original: { catalogType: "food", catalogId: foodId, amount: 100, amountUnit: "g" },

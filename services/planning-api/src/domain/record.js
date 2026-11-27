@@ -3,12 +3,13 @@ import { z } from "zod";
 export const recordId = z.string().uuid();
 const optionalText = (max) => z.string().trim().max(max).nullable().optional().default(null);
 
+const targetUnits = {fiber_g:"g",sodium_mg:"mg",calcium_mg:"mg",iron_mg:"mg",potassium_mg:"mg",magnesium_mg:"mg",zinc_mg:"mg",vitamin_c_mg:"mg",vitamin_d_ug:"ug",vitamin_b12_ug:"ug",folate_ug:"ug"};
 export const requirementSchema = z.object({
   weightKg: z.number().positive().max(1000),
   heightCm: z.number().positive().max(300),
   ageYears: z.number().int().min(1).max(130),
   sex: z.enum(["male", "female"]),
-  formulaCode: z.literal("MIFFLIN_ST_JEOR").optional().default("MIFFLIN_ST_JEOR"),
+  formulaCode: z.enum(["MIFFLIN_ST_JEOR", "HARRIS_BENEDICT_1918"]).optional().default("MIFFLIN_ST_JEOR"),
   activityFactor: z.number().min(1).max(3),
   thermicEffectPercent: z.number().min(0).max(30).optional().default(10),
   macroPercentages: z.object({
@@ -26,6 +27,13 @@ export const requirementSchema = z.object({
     targetAmount: z.number().positive(),
     unit: z.string().trim().min(1).max(30),
   })).max(200).optional().default([]),
+}).superRefine((input,context)=>{
+  const seen=new Set();
+  input.nutrientTargets.forEach((target,index)=>{
+    if(targetUnits[target.nutrientCode]!==target.unit)context.addIssue({code:"custom",path:["nutrientTargets",index],message:"Selecciona un nutriente y su unidad del catálogo."});
+    if(seen.has(target.nutrientCode))context.addIssue({code:"custom",path:["nutrientTargets",index],message:"No repitas la meta de un nutriente."});
+    seen.add(target.nutrientCode);
+  });
 });
 
 export const mealDistributionSchema = z.array(z.object({
@@ -134,7 +142,12 @@ function round(value, decimals = 6) {
 
 export function calculateRequirements(input) {
   const sexConstant = input.sex === "male" ? 5 : -161;
-  const basalEnergy = 10 * input.weightKg + 6.25 * input.heightCm - 5 * input.ageYears + sexConstant;
+  // Harris & Benedict (1918), doi:10.1073/pnas.4.12.370, p.373.
+  const basalEnergy = input.formulaCode === "HARRIS_BENEDICT_1918"
+    ? input.sex === "male"
+      ? 66.4730 + 13.7516 * input.weightKg + 5.0033 * input.heightCm - 6.7550 * input.ageYears
+      : 655.0955 + 9.5634 * input.weightKg + 1.8496 * input.heightCm - 4.6756 * input.ageYears
+    : 10 * input.weightKg + 6.25 * input.heightCm - 5 * input.ageYears + sexConstant;
   const activityAdjusted = basalEnergy * input.activityFactor;
   const activityEnergy = activityAdjusted - basalEnergy;
   const thermicEffectEnergy = activityAdjusted * (input.thermicEffectPercent / 100);
@@ -158,7 +171,9 @@ export function calculateRequirements(input) {
   return {
     formulaCode: input.formulaCode,
     formulaVersion: "1.0.0",
-    source: "Mifflin MD et al. Am J Clin Nutr. 1990;51:241-247.",
+    source: input.formulaCode === "HARRIS_BENEDICT_1918"
+      ? "Harris JA, Benedict FG. PNAS 1918;4:370-373. doi:10.1073/pnas.4.12.370"
+      : "Mifflin MD et al. Am J Clin Nutr. 1990;51:241-247. doi:10.1093/ajcn/51.2.241",
     unit: "kcal/day",
     rounding: 0,
     inputs: {
@@ -229,6 +244,8 @@ export function nutrientsForCatalogItem(snapshot, catalogType, amount) {
     nutrientName: nutrient.nutrientName,
     unit: nutrient.unit,
     amount: round(Number(nutrient.amountPerServing) * amount),
+    complete: (snapshot.ingredients || []).length>0 && snapshot.ingredients.every(ingredient =>
+      ingredient.foodSnapshot?.nutrients?.some(n=>(n.nutrientCode || n.code)===nutrient.nutrientCode && n.unit===nutrient.unit)) ,
   }));
 }
 
@@ -261,13 +278,17 @@ export function calculateAdequacy(days, requirements, extraTargets) {
         totals: totalList,
         targets,
         adequacy: targets.map((target) => {
-          const actual = totalList.find((item) => item.nutrientCode === target.nutrientCode)?.amount || 0;
+          const actual = totalList.find((item) => item.nutrientCode === target.nutrientCode)?.amount ?? 0;
+          const complete = day.meals.every(meal => meal.items.every(item =>
+            item.nutrients.some(n => n.nutrientCode === target.nutrientCode && n.unit === target.unit && n.complete !== false)));
+          // An unknown nutrient amount is not zero, and partial totals are not an adequacy result.
           return {
             nutrientCode: target.nutrientCode,
-            actual: round(actual),
+            actual: complete ? round(actual) : null,
+            complete,
             target: target.targetAmount,
             unit: target.unit,
-            percentage: round(actual / target.targetAmount * 100, 2),
+            percentage: complete ? round(actual / target.targetAmount * 100, 2) : null,
           };
         }),
       },

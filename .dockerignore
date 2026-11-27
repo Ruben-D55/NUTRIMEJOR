@@ -6,3 +6,8 @@ npm-debug.log
 services
 docs
 database
+tmp
+output
+test-results
+playwright-report
+backups

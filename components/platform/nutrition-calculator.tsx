@@ -3,17 +3,18 @@
 import { Calculator, Flame, Gauge, PieChart } from "lucide-react";
 import { nutritionCalculations, bmiLabel, type NutritionInputs } from "@/lib/nutrition-calculations";
 
-export function NutritionCalculator({ value, onChange }: { value: NutritionInputs; onChange: (value: NutritionInputs) => void }) {
+export function NutritionCalculator({ value, onChange, advanced = false }: { value: NutritionInputs; onChange: (value: NutritionInputs) => void; advanced?: boolean }) {
   const result = nutritionCalculations(value);
-  const update = (key: keyof NutritionInputs, raw: string) => onChange({ ...value, [key]: key === "sex" ? raw : Number(raw) });
+  const update = (key: keyof NutritionInputs, raw: string) => onChange({ ...value, [key]: (key === "sex" || key === "formulaCode") ? raw : Number(raw) });
   const macroTotal = value.carbohydratePercent + value.proteinPercent + value.fatPercent;
   const metrics = [
     [Gauge, "IMC", result.bmi.toFixed(1), bmiLabel(result.bmi)],
-    [Flame, "TMB", `${Math.round(result.basalEnergy)} kcal`, "Mifflin–St Jeor"],
+    [Flame, "TMB", `${Math.round(result.basalEnergy)} kcal`, value.formulaCode === "HARRIS_BENEDICT_1918" ? "Harris–Benedict (1918)" : "Mifflin–St Jeor"],
     [Calculator, "Gasto energético", `${Math.round(result.totalEnergy)} kcal`, `Actividad + efecto térmico (${value.thermicEffectPercent}%)`],
     [PieChart, "Macros", `${Math.round(result.macros.carbohydrate)} C · ${Math.round(result.macros.protein)} P · ${Math.round(result.macros.fat)} G`, "gramos por día"],
   ] as const;
   return <div className="space-y-4">
+    {advanced && <label className="text-sm font-semibold">Fórmula energética<select className="field" value={value.formulaCode || "MIFFLIN_ST_JEOR"} onChange={e=>update("formulaCode",e.target.value)}><option value="MIFFLIN_ST_JEOR">Mifflin–St Jeor (1990)</option><option value="HARRIS_BENEDICT_1918">Harris–Benedict (1918)</option></select></label>}
     <div className="grid gap-3 sm:grid-cols-3">
       <NumberField label="Peso (kg)" value={value.weightKg} min={1} step="0.1" onChange={(v)=>update("weightKg",v)}/>
       <NumberField label="Estatura (cm)" value={value.heightCm} min={1} onChange={(v)=>update("heightCm",v)}/>

@@ -55,6 +55,7 @@ const sections = [
     ["/agenda", "Agenda", CalendarDays],
   ]],
   ["Catálogos", [
+    ["/biblioteca", "Biblioteca Pro", NotebookTabs],
     ["/catalogos/recetas", "Mis recetas", NotebookTabs],
     ["/catalogos/alimentos", "Mis alimentos", Apple],
     ["/catalogos/dietas", "Mis dietas", Salad],

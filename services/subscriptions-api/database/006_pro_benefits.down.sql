@@ -1,0 +1,2 @@
+DELETE FROM PlanFeatures WHERE FeatureCode IN ('biochemistry.advanced','nutrition.advanced','library.advanced','planning.substitutions','planning.shopping','planning.analysis','documents.professional','scheduling.followup');
+DELETE FROM Features WHERE Code IN ('biochemistry.advanced','nutrition.advanced','library.advanced','planning.substitutions','planning.shopping','planning.analysis','documents.professional','scheduling.followup');

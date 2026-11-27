@@ -5,6 +5,7 @@ const config: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   compress: true,
+  experimental: { cpus: 2 },
 };
 
 export default config;
