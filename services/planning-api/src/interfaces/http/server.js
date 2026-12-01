@@ -30,7 +30,7 @@ async function readJson(request) {
 }
 
 
-export function createServer(records, identity, config, readiness) {
+export function createServer(records, identity, config, readiness, sport) {
   return http.createServer(async (request, response) => {
     const requestId = request.headers["x-request-id"] || crypto.randomUUID();
     const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
@@ -47,6 +47,20 @@ export function createServer(records, identity, config, readiness) {
         throw unauthorized("Cliente de servicio no autorizado.");
       }
       const actor = await identity.authenticate(request.headers.authorization, requestId);
+      const context={authorization:request.headers.authorization,requestId};
+      if(url.pathname==="/v1/sport/methods"&&request.method==="GET")return send(response,200,await sport.methods(actor),requestId);
+      if(url.pathname==="/v1/sport/methods"&&request.method==="POST")return send(response,201,await sport.createMethod(actor,await readJson(request)),requestId);
+      if(url.pathname==="/v1/sport/calculate"&&request.method==="POST")return send(response,200,await sport.calculate(actor,await readJson(request)),requestId);
+      if(url.pathname==="/v1/sport/menus/preview"&&request.method==="POST")return send(response,200,await sport.preview(actor,await readJson(request),context),requestId);
+      if(url.pathname==="/v1/sport/menus"&&request.method==="GET")return send(response,200,await sport.list(actor,url.searchParams.get("patientId")),requestId);
+      if(url.pathname==="/v1/sport/menus"&&request.method==="POST")return send(response,201,await sport.save(actor,await readJson(request),context),requestId);
+      const sportMenu=url.pathname.match(/^\/v1\/sport\/menus\/([^/]+)(?:\/(publish|versions))?$/);
+      if(sportMenu){
+        if(request.method==="GET"&&!sportMenu[2])return send(response,200,await sport.get(actor,sportMenu[1]),requestId);
+        if(request.method==="PUT"&&!sportMenu[2])return send(response,200,await sport.save(actor,await readJson(request),context,sportMenu[1]),requestId);
+        if(request.method==="GET"&&sportMenu[2]==="versions")return send(response,200,await sport.versions(actor,sportMenu[1]),requestId);
+        if(request.method==="POST"&&sportMenu[2]==="publish")return send(response,200,await sport.publish(actor,sportMenu[1],await readJson(request)),requestId);
+      }
 
       if (url.pathname === "/v1/meal-plans/generate" && request.method === "POST") {
         return send(response, 201, await records.generate(actor, await readJson(request), {

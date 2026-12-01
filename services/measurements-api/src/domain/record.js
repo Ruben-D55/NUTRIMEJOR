@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sportProfiles } from "./sport-profiles.js";
 
 export const recordId = z.string().uuid();
 
@@ -207,14 +208,16 @@ export function compareValues(rows) {
 
 export const evaluatorInput = z.object({
   displayName: z.string().trim().min(2).max(200),
-  isakLevel: z.union([z.literal(1), z.literal(2)]),
+  isakLevel: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   accreditationCode: z.string().trim().min(2).max(100),
 });
 
 export const sportAssessmentInput = z.object({
   patientId: z.string().uuid(),
   evaluatorId: z.string().uuid(),
-  protocolCode: z.enum(["ISAK_1", "ISAK_2"]),
+  protocolCode: z.enum(["ISAK_1", "ISAK_2", "ISAK_3"]),
+  profileVersion: z.enum(["legacy", "2026.1"]).optional().default("legacy"),
+  completeProfile: z.boolean().optional().default(false),
   sport: z.string().trim().min(2).max(120),
   trainingPhase: z.string().trim().max(120).nullable().optional().default(null),
   assessedAt: z.iso.datetime({ offset: true }),
@@ -222,10 +225,10 @@ export const sportAssessmentInput = z.object({
   ageYears: z.number().int().min(15).max(100),
   sex: z.enum(["male", "female"]),
   measurements: z.array(z.object({
-    category: z.enum(["skinfold", "diameter", "length", "circumference"]),
+    category: z.enum(["basic", "skinfold", "diameter", "length", "circumference"]),
     code: z.string().trim().min(2).max(80),
     value: z.number().positive().max(1000),
-    unit: z.enum(["mm", "cm"]),
+    unit: z.enum(["kg", "mm", "cm"]),
     side: z.enum(["left", "right", "midline"]),
     equipment: z.string().trim().min(2).max(160),
   })).min(1).max(100),
@@ -242,11 +245,20 @@ export const sportAssessmentInput = z.object({
       && candidate.code === item.code && candidate.side === item.side) !== index);
   if (duplicate) context.addIssue({ code: "custom", path: ["measurements"], message: "La medición deportiva está duplicada." });
   for (const measurement of value.measurements) {
-    const expected = measurement.category === "skinfold" ? "mm" : "cm";
+    const expected = measurement.category === "basic" && measurement.code === "body_mass" ? "kg" : measurement.category === "skinfold" ? "mm" : "cm";
     if (measurement.unit !== expected) {
       context.addIssue({ code: "custom", path: ["measurements"], message: `${measurement.category} debe expresarse en ${expected}.` });
     }
   }
+  if (value.profileVersion === "2026.1") {
+    const sites=sportProfiles.find(p=>p.code===value.protocolCode).sites;
+    if(value.measurements.some(m=>!sites.some(s=>s.code===m.code&&s.category===m.category&&s.unit===m.unit))) {
+      context.addIssue({code:"custom",path:["measurements"],message:"Hay medidas que no pertenecen al perfil seleccionado."});
+    }
+    if(value.completeProfile&&sites.some(s=>!value.measurements.some(m=>m.code===s.code&&m.category===s.category))) {
+      context.addIssue({code:"custom",path:["completeProfile"],message:"Completa todas las medidas antes de marcar el perfil completo."});
+    }
+  } else if(value.completeProfile) context.addIssue({code:"custom",message:"Selecciona una versión de perfil para validar sus medidas."});
 });
 
 export function calculateSport(input) {

@@ -97,8 +97,18 @@ const educationSchema = z.object({
 });
 
 export class CatalogService {
-  constructor(repository) {
+  constructor(repository, entitlements) {
     this.repository = protectedRepository(repository);
+    this.entitlements=entitlements;
+  }
+
+  async sportRecipeAccess(actor,...recipes) {
+    if(recipes.some(r=>r?.category?.startsWith("SPORT:"))) {
+      if(["PATIENT","ASSISTANT"].includes(actor.organizationRole))throw forbidden();
+      await this.entitlements.assert(actor.organizationId,"library.sport");
+      const categories=["PRE_ENTRENO","INTRA_ENTRENO","POST_ENTRENO","DESAYUNO","ALMUERZO","MERIENDA","CENA","SNACK_DEPORTIVO"];
+      if(recipes.some(r=>r?.category?.startsWith("SPORT:")&&!categories.includes(r.category.slice(6))))throw forbidden("Selecciona una categoría Sport válida.");
+    }
   }
 
   list(actor, type) {
@@ -190,18 +200,21 @@ export class CatalogService {
   }
 
   async createRecipe(actor, input) {
+    await this.sportRecipeAccess(actor,input);
     const item = await this.repository.createRecipe(actor, recipeSchema.parse(input));
     if (!item) throw notFound("Uno de los alimentos no existe o no es visible.");
     return item;
   }
 
   async updateRecipe(actor, id, input) {
+    await this.sportRecipeAccess(actor,input,await this.getRecipe(actor,id));
     const item = await this.repository.updateRecipe(actor, idSchema.parse(id), recipeSchema.parse(input));
     if (!item) throw notFound();
     return item;
   }
 
   async copyRecipe(actor, id) {
+    await this.sportRecipeAccess(actor,await this.getRecipe(actor,id));
     const item = await this.repository.copyRecipe(actor, idSchema.parse(id));
     if (!item) throw notFound();
     return item;

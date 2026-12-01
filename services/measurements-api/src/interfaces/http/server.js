@@ -1,4 +1,5 @@
 import http from "node:http";
+import { sportProfiles } from "../../domain/sport-profiles.js";
 import { ZodError } from "zod";
 import { DomainError, unauthorized } from "../../domain/errors.js";
 import { verifyServiceRequest } from "../../infrastructure/security/service-auth.js";
@@ -47,6 +48,9 @@ export function createServer(records, identity, config, readiness) {
         throw unauthorized("Cliente de servicio no autorizado.");
       }
       const actor = await identity.authenticate(request.headers.authorization, requestId);
+      if (url.pathname === "/v1/sport/profiles" && request.method === "GET") return send(response,200,sportProfiles,requestId);
+      if (url.pathname === "/v1/sport/evaluators" && request.method === "GET") return send(response,200,await records.listEvaluators(actor),requestId);
+      if (url.pathname === "/v1/sport/assessments" && request.method === "GET") return send(response,200,await records.listSport(actor,url.searchParams.get("patientId")),requestId);
 
       if (url.pathname === "/v1/sport/evaluators" && request.method === "POST") {
         return send(response, 201, await records.createEvaluator(actor, await readJson(request)), requestId);

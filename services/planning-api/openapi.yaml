@@ -11,6 +11,160 @@ security:
     serviceNonce: []
     serviceSignature: []
 paths:
+  /v1/sport/methods:
+    get:
+      summary: Lista métodos del consultorio
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+    post:
+      summary: Guarda una definición inmutable de método Sport
+      responses:
+        '201':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SportMethodInput'
+  /v1/sport/calculate:
+    post:
+      summary: Calcula con coeficientes indicados por el profesional
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SportCalculationInput'
+  /v1/sport/menus/preview:
+    post:
+      summary: Busca combinaciones o recalcula una selección manual; no garantiza factibilidad
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SportMenuInput'
+  /v1/sport/menus:
+    get:
+      summary: Lista menús Sport de la organización
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+    post:
+      summary: Guarda menú recalculando nutrientes desde el catálogo
+      responses:
+        '201':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SportSaveInput'
+  /v1/sport/menus/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Consulta menú e instantánea
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+    put:
+      summary: Crea una revisión con control de concurrencia
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SportSaveInput'
+  /v1/sport/menus/{id}/versions:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      summary: Historial inmutable de revisiones
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+  /v1/sport/menus/{id}/publish:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      summary: Aprueba la versión guardada con revisión profesional
+      responses:
+        '200':
+          description: Operación completada
+        '400':
+          description: Datos inválidos
+        '403':
+          description: Permisos o membresía insuficientes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SportReviewInput'
   /health/live:
     get:
       security: []
@@ -170,6 +324,444 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    SportMethodInput:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        source:
+          type: string
+          minLength: 3
+          maxLength: 500
+        energyMethod:
+          type: string
+          enum:
+          - per_kg
+          - manual
+          - lean_mass_linear
+        energyValue:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100000
+        intercept:
+          default: 0
+          type: number
+          minimum: 0
+          maximum: 10000
+        activityFactor:
+          default: 1
+          type: number
+          minimum: 1
+          maximum: 3
+        carbohydratePerKg:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100000
+        proteinPerKg:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100000
+        fatPerKg:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100000
+        baselineMlPerKg:
+          type: number
+          minimum: 0
+          maximum: 500
+        trainingMlPerHour:
+          type: number
+          minimum: 0
+          maximum: 5000
+        preStrategy:
+          default: ''
+          type: string
+          maxLength: 2000
+        intraStrategy:
+          default: ''
+          type: string
+          maxLength: 2000
+        postStrategy:
+          default: ''
+          type: string
+          maxLength: 2000
+      required:
+      - name
+      - source
+      - energyMethod
+      - energyValue
+      - carbohydratePerKg
+      - proteinPerKg
+      - fatPerKg
+      - baselineMlPerKg
+      - trainingMlPerHour
+    SportCalculationInput:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        method:
+          type: object
+          properties:
+            name:
+              type: string
+              minLength: 2
+              maxLength: 120
+            source:
+              type: string
+              minLength: 3
+              maxLength: 500
+            energyMethod:
+              type: string
+              enum:
+              - per_kg
+              - manual
+              - lean_mass_linear
+            energyValue:
+              type: number
+              exclusiveMinimum: 0
+              maximum: 100000
+            intercept:
+              default: 0
+              type: number
+              minimum: 0
+              maximum: 10000
+            activityFactor:
+              default: 1
+              type: number
+              minimum: 1
+              maximum: 3
+            carbohydratePerKg:
+              type: number
+              exclusiveMinimum: 0
+              maximum: 100000
+            proteinPerKg:
+              type: number
+              exclusiveMinimum: 0
+              maximum: 100000
+            fatPerKg:
+              type: number
+              exclusiveMinimum: 0
+              maximum: 100000
+            baselineMlPerKg:
+              type: number
+              minimum: 0
+              maximum: 500
+            trainingMlPerHour:
+              type: number
+              minimum: 0
+              maximum: 5000
+            preStrategy:
+              default: ''
+              type: string
+              maxLength: 2000
+            intraStrategy:
+              default: ''
+              type: string
+              maxLength: 2000
+            postStrategy:
+              default: ''
+              type: string
+              maxLength: 2000
+          required:
+          - name
+          - source
+          - energyMethod
+          - energyValue
+          - carbohydratePerKg
+          - proteinPerKg
+          - fatPerKg
+          - baselineMlPerKg
+          - trainingMlPerHour
+        weightKg:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 100000
+        leanMassKg:
+          default: null
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0
+            maximum: 100000
+          - type: 'null'
+        trainingMinutes:
+          type: number
+          minimum: 0
+          maximum: 1440
+      required:
+      - method
+      - weightKg
+      - trainingMinutes
+    SportMenuInput:
+      $schema: https://json-schema.org/draft/2020-12/schema
+      type: object
+      properties:
+        patientId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        title:
+          type: string
+          minLength: 2
+          maxLength: 200
+        targets:
+          minItems: 4
+          maxItems: 20
+          type: array
+          items:
+            type: object
+            properties:
+              nutrientCode:
+                type: string
+                enum:
+                - energy_kcal
+                - carbohydrate_g
+                - protein_g
+                - fat_g
+                - fiber_g
+                - sodium_mg
+                - calcium_mg
+                - iron_mg
+                - potassium_mg
+                - magnesium_mg
+                - zinc_mg
+                - vitamin_c_mg
+                - vitamin_d_ug
+                - vitamin_b12_ug
+                - folate_ug
+              targetAmount:
+                type: number
+                exclusiveMinimum: 0
+                maximum: 100000
+              unit:
+                type: string
+              tolerancePercent:
+                default: 10
+                type: number
+                minimum: 0
+                maximum: 100
+            required:
+            - nutrientCode
+            - targetAmount
+            - unit
+        categories:
+          minItems: 1
+          maxItems: 8
+          type: array
+          items:
+            type: string
+            enum:
+            - PRE_ENTRENO
+            - INTRA_ENTRENO
+            - POST_ENTRENO
+            - DESAYUNO
+            - ALMUERZO
+            - MERIENDA
+            - CENA
+            - SNACK_DEPORTIVO
+        candidateIds:
+          minItems: 1
+          maxItems: 100
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        restrictions:
+          default: []
+          maxItems: 100
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                - allergy
+                - intolerance
+                - excluded
+                - contraindication
+              value:
+                type: string
+                minLength: 1
+                maxLength: 200
+              foodId:
+                default: null
+                anyOf:
+                - type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                - type: 'null'
+            required:
+            - type
+            - value
+        attempts:
+          default: 100
+          type: integer
+          minimum: 1
+          maximum: 300
+        calculation:
+          default: null
+          anyOf:
+          - type: object
+            properties:
+              method:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    minLength: 2
+                    maxLength: 120
+                  source:
+                    type: string
+                    minLength: 3
+                    maxLength: 500
+                  energyMethod:
+                    type: string
+                    enum:
+                    - per_kg
+                    - manual
+                    - lean_mass_linear
+                  energyValue:
+                    type: number
+                    exclusiveMinimum: 0
+                    maximum: 100000
+                  intercept:
+                    default: 0
+                    type: number
+                    minimum: 0
+                    maximum: 10000
+                  activityFactor:
+                    default: 1
+                    type: number
+                    minimum: 1
+                    maximum: 3
+                  carbohydratePerKg:
+                    type: number
+                    exclusiveMinimum: 0
+                    maximum: 100000
+                  proteinPerKg:
+                    type: number
+                    exclusiveMinimum: 0
+                    maximum: 100000
+                  fatPerKg:
+                    type: number
+                    exclusiveMinimum: 0
+                    maximum: 100000
+                  baselineMlPerKg:
+                    type: number
+                    minimum: 0
+                    maximum: 500
+                  trainingMlPerHour:
+                    type: number
+                    minimum: 0
+                    maximum: 5000
+                  preStrategy:
+                    default: ''
+                    type: string
+                    maxLength: 2000
+                  intraStrategy:
+                    default: ''
+                    type: string
+                    maxLength: 2000
+                  postStrategy:
+                    default: ''
+                    type: string
+                    maxLength: 2000
+                required:
+                - name
+                - source
+                - energyMethod
+                - energyValue
+                - carbohydratePerKg
+                - proteinPerKg
+                - fatPerKg
+                - baselineMlPerKg
+                - trainingMlPerHour
+              weightKg:
+                type: number
+                exclusiveMinimum: 0
+                maximum: 100000
+              leanMassKg:
+                default: null
+                anyOf:
+                - type: number
+                  exclusiveMinimum: 0
+                  maximum: 100000
+                - type: 'null'
+              trainingMinutes:
+                type: number
+                minimum: 0
+                maximum: 1440
+            required:
+            - method
+            - weightKg
+            - trainingMinutes
+          - type: 'null'
+        selections:
+          maxItems: 8
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+                enum:
+                - PRE_ENTRENO
+                - INTRA_ENTRENO
+                - POST_ENTRENO
+                - DESAYUNO
+                - ALMUERZO
+                - MERIENDA
+                - CENA
+                - SNACK_DEPORTIVO
+              recipeId:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              servings:
+                type: number
+                exclusiveMinimum: 0
+                maximum: 100
+            required:
+            - category
+            - recipeId
+            - servings
+      required:
+      - patientId
+      - title
+      - targets
+      - categories
+      - candidateIds
+    SportSaveInput:
+      type: object
+      required:
+      - input
+      properties:
+        input:
+          $ref: '#/components/schemas/SportMenuInput'
+        expectedVersion:
+          type: integer
+          minimum: 1
+          description: Obligatoria al editar
+    SportReviewInput:
+      type: object
+      required:
+      - expectedVersion
+      - reviewed
+      - reviewNote
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+        reviewed:
+          const: true
+        reviewNote:
+          type: string
+          minLength: 3
+          maxLength: 2000
     Error:
       type: object
       required: [error, code]

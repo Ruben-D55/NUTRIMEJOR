@@ -107,6 +107,8 @@ jobs:
         run: node scripts/smoke-basic-capacity.mjs
       - name: Verify Pro membership and downgrade protection
         run: node scripts/smoke-pro-membership.mjs
+      - name: Verify Sport profiles, menus and permissions
+        run: node scripts/smoke-sport-workspace.mjs
       - name: Run browser journeys
         run: |
           set -a

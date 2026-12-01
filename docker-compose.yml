@@ -162,6 +162,7 @@ services:
       DB_SERVER: catalogs-db
       DB_PORT: 1433
       DB_NAME: NutrimejorCatalogs
+      SUBSCRIPTIONS_API_URL: http://subscriptions-api:4004
       DB_USER: sa
       DB_PASSWORD: ${CATALOGS_DB_PASSWORD:?Ejecuta npm run setup:env}
       DB_ENCRYPT: "false"

@@ -73,6 +73,9 @@ export class RecordService {
     return this.repository.createEvaluator(actor, evaluatorInput.parse(input));
   }
 
+  async listEvaluators(actor) { assertAccess(actor); return this.repository.listEvaluators(actor); }
+  async listSport(actor, patientId) { assertAccess(actor); return this.repository.listSport(actor,recordId.parse(patientId)); }
+
   async createSport(actor, input) {
     assertAccess(actor);
     await this.entitlements.assert(actor.organizationId, "measurements.sport");

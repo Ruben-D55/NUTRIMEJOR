@@ -33,6 +33,8 @@ async function checkMembership(config, actor, feature, id) {
 }
 
 function writeFeature(service, path, body) {
+  if(service==="planning"&&path.startsWith("/v1/sport/"))return "planning.sport";
+  if(service==="measurements"&&path.startsWith("/v1/sport/"))return "measurements.sport";
   if (service === "clinical") return /\/follow-ups$/.test(path) ? "scheduling.followup" : "clinical.basic";
   if (service === "catalogs" && /^\/v1\/(recipes|recommendations|education-resources)(\/|$)/.test(path)) return "library.advanced";
   if (service === "nutrition") return body?.recall24h ? "nutrition.recall24h" : "nutrition.basic";

@@ -476,6 +476,18 @@ export class SqlRecordRepository {
     return result.recordset[0];
   }
 
+  async listEvaluators(actor) {
+    const result=await (await database()).request().input("org",sql.UniqueIdentifier,actor.organizationId)
+      .query(`SELECT IdSportEvaluator AS id, DisplayName AS displayName, IsakLevel AS isakLevel, AccreditationCode AS accreditationCode FROM SportEvaluators WHERE IdOrganizacion=@org AND Active=1 ORDER BY DisplayName`);
+    return result.recordset;
+  }
+
+  async listSport(actor, patientId) {
+    const result=await (await database()).request().input("org",sql.UniqueIdentifier,actor.organizationId).input("patient",sql.UniqueIdentifier,patientId)
+      .query(`SELECT a.IdSportAssessment AS id FROM SportAssessments a WHERE a.IdOrganizacion=@org AND a.IdPaciente=@patient ORDER BY a.AssessedAt, a.IdSportAssessment`);
+    return Promise.all(result.recordset.map(r=>this.getSport(actor,r.id)));
+  }
+
   async createSport(actor, input) {
     const pool = await database();
     const transaction = new sql.Transaction(pool);
@@ -487,7 +499,7 @@ export class SqlRecordRepository {
         .query(`SELECT IsakLevel AS level FROM SportEvaluators
           WHERE IdOrganizacion=@organizationId AND IdSportEvaluator=@evaluatorId AND Active=1`);
       const level = evaluator.recordset[0]?.level;
-      const requiredLevel = input.protocolCode === "ISAK_2" ? 2 : 1;
+      const requiredLevel = Number(input.protocolCode.slice(-1));
       if (!level || level < requiredLevel) {
         await transaction.rollback();
         return { invalidEvaluator: true };
@@ -502,12 +514,13 @@ export class SqlRecordRepository {
         .input("assessedAt", sql.DateTime2, new Date(input.assessedAt))
         .input("notes", sql.NVarChar(1000), input.notes)
         .input("owner", sql.Int, actor.id)
+        .input("snapshot", sql.NVarChar(sql.MAX), JSON.stringify(input))
         .query(`INSERT INTO SportAssessments
           (IdOrganizacion, IdPaciente, IdSportEvaluator, ProtocolCode, Sport,
-           TrainingPhase, AssessedAt, Notes, CreatedBy)
+           TrainingPhase, AssessedAt, Notes, CreatedBy, InputSnapshot)
           OUTPUT INSERTED.IdSportAssessment AS id
           VALUES (@organizationId, @patientId, @evaluatorId, @protocol, @sport,
-                  @phase, @assessedAt, @notes, @owner)`);
+                  @phase, @assessedAt, @notes, @owner, @snapshot)`);
       const id = inserted.recordset[0].id;
       for (const measurement of input.measurements) {
         await new sql.Request(transaction)
@@ -560,7 +573,7 @@ export class SqlRecordRepository {
       .query(`SELECT assessments.IdSportAssessment AS id, assessments.IdPaciente AS patientId,
                      assessments.ProtocolCode AS protocolCode, assessments.Sport AS sport,
                      assessments.TrainingPhase AS trainingPhase, assessments.AssessedAt AS assessedAt,
-                     assessments.Notes AS notes, evaluators.IdSportEvaluator AS evaluatorId,
+                     assessments.Notes AS notes, assessments.InputSnapshot AS inputSnapshot, evaluators.IdSportEvaluator AS evaluatorId,
                      evaluators.DisplayName AS evaluatorName, evaluators.IsakLevel AS evaluatorIsakLevel,
                      evaluators.AccreditationCode AS accreditationCode
               FROM SportAssessments assessments JOIN SportEvaluators evaluators
@@ -576,6 +589,7 @@ export class SqlRecordRepository {
     if (!base.recordsets[0][0]) return null;
     return {
       ...base.recordsets[0][0],
+      assessmentInput: JSON.parse(base.recordsets[0][0].inputSnapshot || "null"),
       measurements: base.recordsets[1].map((item) => ({ ...item, value: Number(item.value) })),
       calculations: base.recordsets[2].map((item) => ({
         ...item,

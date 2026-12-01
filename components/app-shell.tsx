@@ -56,6 +56,7 @@ const sections = [
   ]],
   ["Catálogos", [
     ["/biblioteca", "Biblioteca Pro", NotebookTabs],
+    ["/sport", "Módulo Sport", NotebookTabs],
     ["/catalogos/recetas", "Mis recetas", NotebookTabs],
     ["/catalogos/alimentos", "Mis alimentos", Apple],
     ["/catalogos/dietas", "Mis dietas", Salad],

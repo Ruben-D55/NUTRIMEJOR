@@ -4,10 +4,11 @@ import { IdentityClient } from "./infrastructure/identity/identity-client.js";
 import { database } from "./infrastructure/sql/database.js";
 import { SqlCatalogRepository } from "./infrastructure/sql/catalog-repository.js";
 import { createServer } from "./interfaces/http/server.js";
+import { EntitlementClient } from "./infrastructure/subscriptions/entitlement-client.js";
 
 await database();
 
-const catalogs = new CatalogService(new SqlCatalogRepository());
+const catalogs = new CatalogService(new SqlCatalogRepository(),new EntitlementClient(config));
 const identity = new IdentityClient(config);
 
 createServer(catalogs, identity, config, async () => {

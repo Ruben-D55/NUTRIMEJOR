@@ -140,5 +140,4 @@ console.log(JSON.stringify({
   formulas: first.calculations.map((item) => `${item.formulaCode}@${item.formulaVersion}`),
   initialCurrentComparison: true,
   sportMealGenerator: true,
-  isak3DisabledPendingDefinition: true,
 }));

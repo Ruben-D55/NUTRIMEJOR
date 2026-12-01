@@ -28,6 +28,7 @@ x-event-types:
   - nutrition.assessment.completed.v1
   - planning.plan.created.v1
   - planning.plan.published.v1
+  - planning.sport.menu.saved.v1
   - scheduling.appointment.scheduled.v1
   - scheduling.appointment.rescheduled.v1
   - scheduling.appointment.confirmed.v1

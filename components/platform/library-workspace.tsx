@@ -12,9 +12,9 @@ type Tab = keyof typeof tabs;
 type Nutrient = {code:string;name:string;unit:string};
 const base = "/api/platform/catalogs/";
 
-export function LibraryWorkspace() {
+export function LibraryWorkspace({sport=false}:{sport?:boolean}) {
   const membership=useMembership();
-  const [tab,setTab]=useState<Tab>("foods"),[rows,setRows]=useState<PlatformRecord[]>([]),[foods,setFoods]=useState<PlatformRecord[]>([]);
+  const [tab,setTab]=useState<Tab>(sport?"recipes":"foods"),[rows,setRows]=useState<PlatformRecord[]>([]),[foods,setFoods]=useState<PlatformRecord[]>([]);
   const [nutrients,setNutrients]=useState<Nutrient[]>([]),[query,setQuery]=useState(""),[loading,setLoading]=useState(false),[error,setError]=useState("");
   const [editing,setEditing]=useState<PlatformRecord|null|undefined>(),[detail,setDetail]=useState<PlatformRecord|null>(null),[saving,setSaving]=useState(false),[formError,setFormError]=useState("");
   const [values,setValues]=useState({name:"",category:"General",description:"",instructions:"",servings:"1",sourceName:"",sourceReference:"",content:"",storagePath:""});
@@ -22,9 +22,9 @@ export function LibraryWorkspace() {
   const [ingredients,setIngredients]=useState([{foodId:"",amountGrams:""}]);
   const load=useCallback(async()=>{setLoading(true);setError("");try{
     const [items,allFoods,definitions]=await Promise.all([platformRequest(base+tab),platformRequest(base+"foods"),platformRequest<Nutrient[]>(base+"nutrients")]);
-    setRows(recordList(items));setFoods(recordList(allFoods));setNutrients(definitions);
-  }catch(e){setError(e instanceof Error?e.message:"No se pudo cargar la biblioteca.");}finally{setLoading(false);}},[tab]);
-  useEffect(()=>{if(membership.can("library.advanced")) void load();},[load,membership.loading]); // Load only after entitlement resolution.
+    setRows(recordList(items).filter(r=>tab!=="recipes"||(String(r.category).startsWith("SPORT:")===sport)));setFoods(recordList(allFoods));setNutrients(definitions);
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo cargar la biblioteca.");}finally{setLoading(false);}},[tab,sport]);
+  useEffect(()=>{if(membership.can(sport?"library.sport":"library.advanced")) void load();},[load,membership.loading]);
   async function open(row?:PlatformRecord) {
     setFormError("");
     try {
@@ -32,6 +32,7 @@ export function LibraryWorkspace() {
       setValues({name:String(item?.name||item?.title||""),category:String(item?.category||"General"),description:String(item?.description||""),instructions:String(item?.instructions||""),servings:String(item?.servings||1),sourceName:String(item?.sourceName||""),sourceReference:String(item?.sourceReference||""),content:String(item?.content||""),storagePath:String(item?.storagePath||"")});
       setAmounts(Object.fromEntries(recordList(item?.nutrients).map(n=>[String(n.nutrientCode),String(n.amountPer100g)])));
       setIngredients(item ? recordList(item.ingredients).map(i=>({foodId:String(i.foodId),amountGrams:String(i.amountGrams)})) : [{foodId:"",amountGrams:""}]);
+      if(sport&&!item)setValues(v=>({...v,category:"SPORT:PRE_ENTRENO"}));
       setEditing(item||null);
     }catch(e){setError(e instanceof Error?e.message:"No se pudo abrir el recurso.");}
   }
@@ -66,13 +67,13 @@ export function LibraryWorkspace() {
   }
   if(membership.loading) return <LoadingState/>;
   if(membership.error) return <ErrorAlert message={membership.error}/>;
-  if(!membership.can("library.advanced")) return <section className="card p-6"><h1 className="text-2xl font-bold">Biblioteca Pro</h1><p className="my-4">Alimentos con nutrientes, recetas, preparaciones y recursos educativos.</p><Link className="primary-button" href="/membresia">Ver membresías</Link></section>;
+  if(!membership.can(sport?"library.sport":"library.advanced")) return <section className="card p-6"><h1 className="text-2xl font-bold">Biblioteca {sport?"Sport":"Pro"}</h1><p className="my-4">Activa la membresía para gestionar esta biblioteca.</p><Link className="primary-button" href="/membresia">Ver membresías</Link></section>;
   const filtered=rows.filter(row=>String(row.name||row.title).toLowerCase().includes(query.toLowerCase()));
-  return <section><CrudPageHeader eyebrow="Biblioteca Pro" title="Recursos nutricionales" description="Organiza el catálogo que alimenta tus menús y cálculos." action={<button className="primary-button" onClick={()=>void open()}>Nuevo recurso</button>}/>
-    <nav className="my-5 flex flex-wrap gap-2" aria-label="Secciones de biblioteca">{Object.entries(tabs).map(([key,label])=><button key={key} className={tab===key?"primary-button":"secondary-button"} aria-pressed={tab===key} onClick={()=>{setTab(key as Tab);setQuery("");setDetail(null);}}>{label}</button>)}<Link className="secondary-button" href="/planes">Menús guardados</Link></nav>
+  return <section><CrudPageHeader eyebrow={sport?"Biblioteca Sport":"Biblioteca Pro"} title={sport?"Preparaciones deportivas":"Recursos nutricionales"} description="Organiza el catálogo que alimenta tus menús y cálculos." action={<button className="primary-button" onClick={()=>void open()}>Nuevo recurso</button>}/>
+    <nav className="my-5 flex flex-wrap gap-2" aria-label="Secciones de biblioteca">{Object.entries(sport?{recipes:"Preparaciones Sport"}:tabs).map(([key,label])=><button key={key} className={tab===key?"primary-button":"secondary-button"} aria-pressed={tab===key} onClick={()=>{setTab(key as Tab);setQuery("");setDetail(null);}}>{label}</button>)}<Link className="secondary-button" href={sport?"/biblioteca":"/planes"}>{sport?"Alimentos y nutrientes":"Menús guardados"}</Link></nav>
     <label>Buscar recurso<input className="field mb-5" value={query} onChange={e=>setQuery(e.target.value)}/></label>{error&&<ErrorAlert message={error}/>}
-    {loading?<LoadingState/>:!filtered.length?<EmptyState title="Sin recursos" detail="Crea el primer recurso de esta sección."/>:<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filtered.map(row=><article key={row.id} className="card p-5"><h2 className="font-semibold">{String(row.name||row.title)}</h2><p className="my-3 text-sm">{String(row.description||row.category||"")}</p><div className="flex gap-2"><button className="secondary-button" onClick={()=>void view(row)}>Ver recurso</button>{["foods","recipes"].includes(tab)&&<button className="secondary-button" onClick={()=>void open(row)}>Editar</button>}</div></article>)}</div>}
-    {editing!==undefined&&<Modal title={editing?"Editar recurso":"Nuevo recurso"} description={tabs[tab]} onClose={()=>setEditing(undefined)}><form className="mt-5 grid gap-4" onSubmit={save}>{field("name","Nombre *")}{field("category","Categoría")}{field("description","Descripción",true)}
+    {loading?<LoadingState/>:!filtered.length?<EmptyState title="Sin recursos" detail="Crea el primer recurso de esta sección."/>:<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filtered.map(row=><article key={row.id} className="card p-5"><h2 className="font-semibold">{String(row.name||row.title)}</h2><p className="my-3 text-sm">{String(sport?row.category:row.description||row.category||"").replace("SPORT:","").replaceAll("_"," ")}</p><div className="flex gap-2"><button className="secondary-button" onClick={()=>void view(row)}>Ver recurso</button>{["foods","recipes"].includes(tab)&&<button className="secondary-button" onClick={()=>void open(row)}>Editar</button>}</div></article>)}</div>}
+    {editing!==undefined&&<Modal title={editing?"Editar recurso":"Nuevo recurso"} description={tabs[tab]} onClose={()=>setEditing(undefined)}><form className="mt-5 grid gap-4" onSubmit={save}>{field("name","Nombre *")}{sport?<label>Categoría Sport<select className="field" value={values.category} onChange={e=>setValues({...values,category:e.target.value})}>{["PRE_ENTRENO","INTRA_ENTRENO","POST_ENTRENO","DESAYUNO","ALMUERZO","MERIENDA","CENA","SNACK_DEPORTIVO"].map(c=><option key={c} value={`SPORT:${c}`}>{c.replaceAll("_"," ")}</option>)}</select></label>:field("category","Categoría")}{field("description","Descripción",true)}
       {tab==="foods"&&<>{field("sourceName","Fuente de composición")}{field("sourceReference","Referencia de la fuente")}<fieldset><legend>Nutrientes por 100 g</legend><p className="text-sm text-slate-500">Deja vacío un dato desconocido. Cero significa que la fuente confirma su ausencia.</p><div className="grid gap-3 sm:grid-cols-2">{nutrients.map(n=><label key={n.code}>{n.name} ({n.unit})<input className="field" type="number" min="0" step="any" value={amounts[n.code]??""} onChange={e=>setAmounts({...amounts,[n.code]:e.target.value})}/></label>)}</div></fieldset></>}
       {tab==="recipes"&&<>{field("instructions","Preparación *",true)}{field("servings","Porciones *")}<fieldset className="grid gap-3"><legend>Ingredientes</legend>{ingredients.map((item,index)=><div key={index} className="grid grid-cols-2 gap-2"><label>Alimento<select className="field" value={item.foodId} onChange={e=>setIngredients(ingredients.map((v,i)=>i===index?{...v,foodId:e.target.value}:v))}><option value="">Selecciona</option>{foods.map(f=><option key={f.id} value={f.id}>{String(f.name)}</option>)}</select></label><label>Gramos<input className="field" type="number" min="0.01" step="any" value={item.amountGrams} onChange={e=>setIngredients(ingredients.map((v,i)=>i===index?{...v,amountGrams:e.target.value}:v))}/></label>{ingredients.length>1&&<button className="secondary-button" type="button" onClick={()=>setIngredients(ingredients.filter((_,i)=>i!==index))}>Quitar ingrediente</button>}</div>)}<button className="secondary-button" type="button" onClick={()=>setIngredients([...ingredients,{foodId:"",amountGrams:""}])}>Añadir ingrediente</button></fieldset></>}
       {tab==="recommendations"&&field("content","Contenido *",true)}{tab==="education-resources"&&field("storagePath","Enlace HTTPS del recurso *")}
