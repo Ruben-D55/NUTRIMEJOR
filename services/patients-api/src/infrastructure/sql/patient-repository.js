@@ -31,6 +31,15 @@ function eventPayload(eventType, aggregateId, actor, data) {
 }
 
 export class SqlPatientRepository {
+  async countActive(actor) {
+    const pool = await database();
+    const result = await requestFor(pool, actor).query(`
+      SELECT COUNT_BIG(*) AS count
+      FROM Pacientes
+      WHERE IdOrganizacion=@organizationId AND Estado='Activo' AND EliminadoEn IS NULL`);
+    return Number(result.recordset[0]?.count || 0);
+  }
+
   async list(actor, filters) {
     const pool = await database();
     const cursor = decodeCursor(filters.cursor);

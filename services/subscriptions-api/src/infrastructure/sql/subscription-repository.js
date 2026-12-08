@@ -34,6 +34,7 @@ export class SqlSubscriptionRepository {
     const pool = await database();
     const result = await pool.request().query(`
       SELECT p.Code AS planCode, p.Nombre AS planName, p.Descripcion AS description,
+             p.EsDePago AS isPaid, p.TipoFacturacion AS billingType,
              f.Code AS featureCode, f.Nombre AS featureName, f.Medida AS measure,
              pf.Habilitada AS enabled, pf.LimiteCuota AS quota
       FROM Plans p
@@ -45,7 +46,8 @@ export class SqlSubscriptionRepository {
     for (const row of result.recordset) {
       if (!plans.has(row.planCode)) {
         plans.set(row.planCode, {
-          code: row.planCode, name: row.planName, description: row.description, features: [],
+          code: row.planCode, name: row.planName, description: row.description,
+          isPaid: Boolean(row.isPaid), billingType: row.billingType, features: [],
         });
       }
       plans.get(row.planCode).features.push({
@@ -66,7 +68,7 @@ export class SqlSubscriptionRepository {
 
   async ensureTrial(actor) {
     const existing = await this.findByOrganization(actor.organizationId);
-    if (existing) return this.expireTrialIfNeeded(existing, actor);
+    if (existing) return this.expireIfNeeded(existing, actor);
     const pool = await database();
     const transaction = new sql.Transaction(pool);
     await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
@@ -76,18 +78,17 @@ export class SqlSubscriptionRepository {
       const found = await request.query(`${subscriptionSelect} WITH (UPDLOCK, HOLDLOCK) WHERE IdOrganizacion=@organizationId`);
       if (found.recordset[0]) {
         await transaction.commit();
-        return this.expireTrialIfNeeded(mapSubscription(found.recordset[0]), actor);
+        return this.expireIfNeeded(mapSubscription(found.recordset[0]), actor);
       }
       const inserted = await new sql.Request(transaction)
         .input("organizationId", sql.UniqueIdentifier, actor.organizationId)
         .query(`INSERT INTO Subscriptions
           (IdOrganizacion, PlanCode, Estado, FinPrueba, FinPeriodo)
           OUTPUT INSERTED.IdSubscription AS id
-          VALUES (@organizationId, 'BASIC', 'trialing', DATEADD(day, 14, SYSUTCDATETIME()),
-                  DATEADD(month, 1, SYSUTCDATETIME()))`);
+          VALUES (@organizationId, 'BASIC', 'active', NULL, NULL)`);
       const id = inserted.recordset[0].id;
-      await this.addHistory(transaction, id, null, "trialing", null, "BASIC", "Prueba inicial", actor.id);
-      await this.addEvent(transaction, "subscriptions.started.v1", id, actor, { planCode: "BASIC", status: "trialing" });
+      await this.addHistory(transaction, id, null, "active", null, "BASIC", "Membresía gratuita BASIC", actor.id);
+      await this.addEvent(transaction, "subscriptions.started.v1", id, actor, { planCode: "BASIC", status: "active", billingType: "free" });
       await transaction.commit();
       return this.findByOrganization(actor.organizationId);
     } catch (error) {
@@ -97,21 +98,35 @@ export class SqlSubscriptionRepository {
     }
   }
 
-  async expireTrialIfNeeded(subscription, actor) {
-    if (subscription.status !== "trialing" || !subscription.trialEndsAt || subscription.trialEndsAt > new Date()) {
+  async expireIfNeeded(subscription, actor) {
+    const now = new Date();
+    const trialExpired = subscription.status === "trialing"
+      && subscription.trialEndsAt && subscription.trialEndsAt <= now;
+    const periodExpired = subscription.status === "active"
+      && subscription.periodEndsAt && subscription.periodEndsAt <= now;
+    if (!trialExpired && !periodExpired) {
       return subscription;
     }
+    const previousStatus = subscription.status;
+    const reason = trialExpired ? "Fin del periodo de prueba" : "Fin del periodo mensual";
     const pool = await database();
     const transaction = new sql.Transaction(pool);
     await transaction.begin();
-    await new sql.Request(transaction).input("id", sql.UniqueIdentifier, subscription.id)
+    const result = await new sql.Request(transaction).input("id", sql.UniqueIdentifier, subscription.id)
+      .input("previousStatus", sql.VarChar(20), previousStatus)
       .query(`UPDATE Subscriptions SET Estado='expired', Version=Version+1,
-              FechaActualizacion=SYSUTCDATETIME() WHERE IdSubscription=@id AND Estado='trialing'`);
-    await this.addHistory(transaction, subscription.id, "trialing", "expired",
-      subscription.planCode, subscription.planCode, "Fin del periodo de prueba", actor.id);
+              FechaActualizacion=SYSUTCDATETIME()
+              WHERE IdSubscription=@id AND Estado=@previousStatus`);
+    if (!result.rowsAffected[0]) {
+      await transaction.rollback();
+      return { ...subscription, status: "expired" };
+    }
+    await this.addHistory(transaction, subscription.id, previousStatus, "expired",
+      subscription.planCode, subscription.planCode, reason, actor.id);
     await this.addEvent(transaction, "subscriptions.expired.v1", subscription.id, actor, {
       planCode: subscription.planCode,
-      previousStatus: "trialing",
+      previousStatus,
+      reason,
     });
     await transaction.commit();
     return { ...subscription, status: "expired", version: subscription.version + 1 };
@@ -183,7 +198,8 @@ export class SqlSubscriptionRepository {
     try {
       await new sql.Request(transaction).input("id", sql.UniqueIdentifier, current.id)
         .query(`UPDATE Subscriptions SET Estado='active', InicioPeriodo=SYSUTCDATETIME(),
-          FinPeriodo=DATEADD(month,1,SYSUTCDATETIME()), FinPrueba=NULL,
+          FinPeriodo=CASE WHEN PlanCode='BASIC' THEN NULL ELSE DATEADD(month,1,SYSUTCDATETIME()) END,
+          FinPrueba=NULL,
           Version=Version+1, FechaActualizacion=SYSUTCDATETIME()
           WHERE IdSubscription=@id`);
       await this.addHistory(transaction, current.id, current.status, "active",

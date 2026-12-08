@@ -73,7 +73,16 @@ const historySchema = z.object({
 });
 
 export class PatientService {
-  constructor(repository) { this.repository = repository; }
+  constructor(repository, entitlements = null) {
+    this.repository = repository;
+    this.entitlements = entitlements;
+  }
+
+  async assertActivePatientQuota(actor) {
+    if (!this.entitlements || !actor.organizationId) return;
+    const activePatients = await this.repository.countActive(actor);
+    await this.entitlements.assertQuota(actor.organizationId, "patients.active", activePatients);
+  }
 
   async list(actor, input = {}) {
     if (actor.organizationRole === "PATIENT") throw forbidden();
@@ -93,6 +102,7 @@ export class PatientService {
   async create(actor, input) {
     if (actor.organizationRole === "PATIENT") throw forbidden();
     const patient = patientSchema.parse(input);
+    if (patient.status === "Activo") await this.assertActivePatientQuota(actor);
     if (await this.repository.findDuplicate(actor, patient)) {
       throw conflict("Ya existe un paciente con el mismo documento o correo.", "PATIENT_DUPLICATE");
     }
@@ -103,6 +113,10 @@ export class PatientService {
     const patientId = idSchema.parse(id);
     assertPatientScope(actor, patientId, true);
     const patient = patientSchema.parse(input);
+    if (patient.status === "Activo" && this.entitlements && actor.organizationId) {
+      const current = await this.repository.get(actor, patientId);
+      if (current?.status !== "Activo") await this.assertActivePatientQuota(actor);
+    }
     if (await this.repository.findDuplicate(actor, patient, patientId)) {
       throw conflict("Ya existe un paciente con el mismo documento o correo.", "PATIENT_DUPLICATE");
     }

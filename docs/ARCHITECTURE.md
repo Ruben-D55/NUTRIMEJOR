@@ -351,6 +351,10 @@ consentimiento, retención, respaldo y respuesta a incidentes.
 
 ## 10. Membresías
 
+BASIC es gratuito y no tiene fecha de vencimiento. PRO y SPORT son planes de pago
+mensuales; sus funciones se desactivan cuando termina el periodo y se reactivan al
+confirmar un nuevo periodo. El cobro externo queda detrás del proveedor comercial.
+
 La protección se aplica también en las APIs mediante funciones como:
 
 - `patients.manage`

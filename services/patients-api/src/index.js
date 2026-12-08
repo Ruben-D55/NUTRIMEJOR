@@ -6,10 +6,11 @@ import { SqlPatientRepository } from "./infrastructure/sql/patient-repository.js
 import { createServer } from "./interfaces/http/server.js";
 import { SqlOutboxRepository } from "./infrastructure/messaging/outbox-repository.js";
 import { startOutboxPublisher } from "./infrastructure/messaging/outbox-publisher.js";
+import { EntitlementClient } from "./infrastructure/subscriptions/entitlement-client.js";
 
 await database();
 
-const patients = new PatientService(new SqlPatientRepository());
+const patients = new PatientService(new SqlPatientRepository(), new EntitlementClient(config));
 const identity = new IdentityClient(config);
 startOutboxPublisher(new SqlOutboxRepository(), config);
 

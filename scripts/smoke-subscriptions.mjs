@@ -24,7 +24,7 @@ const account = await request("http://localhost:4001/v1/users", {
 });
 const trial = await request("http://localhost:4004/v1/subscriptions/current", { token: account.accessToken });
 assert.equal(trial.planCode, "BASIC");
-assert.equal(trial.status, "trialing");
+assert.equal(trial.status, "active");
 const pro = await request("http://localhost:4004/v1/subscriptions/current", {
   token: account.accessToken,
   method: "PUT",
@@ -49,9 +49,9 @@ assert.equal(active.planCode, "PRO");
 const history = await request("http://localhost:4004/v1/subscriptions/current/history", {
   token: account.accessToken,
 });
-assert.deepEqual(history.map((item) => item.newStatus), ["trialing", "active", "canceled", "active"]);
+assert.deepEqual(history.map((item) => item.newStatus), ["active", "active", "canceled", "active"]);
 console.log(JSON.stringify({
-  automaticTrial: true,
+  basicFreeForever: true,
   planChange: true,
   cancellationDisablesEntitlements: true,
   reactivationRestoresPlan: true,

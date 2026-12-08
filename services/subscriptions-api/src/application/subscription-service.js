@@ -25,6 +25,9 @@ export class SubscriptionService {
       throw forbidden("Solo un propietario o administrador puede cambiar el plan.");
     }
     const { planCode } = planChange.parse(input);
+    if (planCode === "BASIC") {
+      throw forbidden("BASIC solo está disponible como prueba gratuita inicial.");
+    }
     if (!(await this.repository.planExists(planCode))) throw notFound("Plan no encontrado.");
     return this.repository.changePlan(actor, planCode);
   }
@@ -40,6 +43,7 @@ export class SubscriptionService {
     if (!["OWNER", "ADMIN"].includes(actor.organizationRole)) {
       throw forbidden("Solo un propietario o administrador puede reactivar el plan.");
     }
+    const current = await this.repository.ensureTrial(actor);
     return this.repository.reactivate(actor);
   }
 

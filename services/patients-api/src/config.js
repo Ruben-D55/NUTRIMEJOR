@@ -9,6 +9,8 @@ export const config = {
   serviceKey: process.env.SERVICE_API_KEY || "",
   identityUrl: process.env.IDENTITY_API_URL || "http://localhost:4001",
   identityTimeoutMs: integer(process.env.IDENTITY_TIMEOUT_MS, 3000),
+  subscriptionsUrl: process.env.SUBSCRIPTIONS_API_URL || "http://localhost:4004",
+  subscriptionsTimeoutMs: integer(process.env.SUBSCRIPTIONS_TIMEOUT_MS, 3000),
   rabbitmqUrl: process.env.RABBITMQ_URL || "",
   db: {
     server: process.env.DB_SERVER || "localhost",

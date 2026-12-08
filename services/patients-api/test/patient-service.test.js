@@ -41,6 +41,27 @@ test("create rejects duplicate administrative identity", async () => {
   );
 });
 
+test("create blocks active patients when the membership quota is exhausted", async () => {
+  const service = new PatientService(
+    {
+      countActive: async () => 50,
+      findDuplicate: async () => null,
+    },
+    {
+      assertQuota: async () => {
+        const error = new Error("quota");
+        error.status = 409;
+        error.code = "QUOTA_EXCEEDED";
+        throw error;
+      },
+    },
+  );
+  await assert.rejects(
+    () => service.create({ ...actor, organizationId: "11111111-1111-4111-8111-111111111111" }, validPatient),
+    (error) => error.status === 409 && error.code === "QUOTA_EXCEEDED",
+  );
+});
+
 test("paged listing preserves a cursor response", async () => {
   const page = { items: [{ id: "one" }], nextCursor: "next" };
   const service = new PatientService({ list: async () => page });

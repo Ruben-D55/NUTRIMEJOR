@@ -1,0 +1,5 @@
+UPDATE Subscriptions
+SET FinPeriodo=DATEADD(month, 1, SYSUTCDATETIME())
+WHERE PlanCode='BASIC' AND FinPeriodo IS NULL;
+
+ALTER TABLE Subscriptions ALTER COLUMN FinPeriodo DATETIME2 NOT NULL;
