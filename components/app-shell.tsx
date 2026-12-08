@@ -234,7 +234,7 @@ export default function Shell({ children, user }: { children: React.ReactNode; u
         </header>
         <main className="mx-auto max-w-[1500px] p-5 lg:p-8">{children}</main>
         <footer className="p-6 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} NUTRIMEJOR
+          © {new Date().getFullYear()} NUTRIMEJOR · <Link href="/privacidad" className="font-semibold hover:text-emerald-700">Privacidad</Link> · <Link href="/terminos" className="font-semibold hover:text-emerald-700">Términos de uso</Link>
         </footer>
       </div>
     </div>

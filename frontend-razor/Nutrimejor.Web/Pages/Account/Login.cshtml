@@ -46,6 +46,7 @@
                     @(Model.Register ? "¿Ya tienes una cuenta?" : "¿Primera vez en NUTRIMEJOR?")
                     <a asp-page="/Account/Login" asp-route-register="@(!Model.Register)" class="fw-semibold">@(Model.Register ? "Inicia sesión" : "Crear cuenta")</a>
                 </div>
+                <p class="text-center small text-secondary mt-3">Al continuar, revisa nuestros <a asp-page="/Terms">términos de uso</a> y la <a asp-page="/Privacy">política de privacidad</a>.</p>
             </div>
         </section>
     </main>

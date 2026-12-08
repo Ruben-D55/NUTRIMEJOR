@@ -72,6 +72,9 @@ export default function Login() {
               {register ? "Iniciar sesión" : "Crear cuenta"}
             </button>
           </p>
+          <p className="mt-5 text-center text-xs text-slate-400">
+            Al continuar, aceptas revisar nuestros <Link className="font-semibold text-emerald-700" href="/terminos">términos de uso</Link> y la <Link className="font-semibold text-emerald-700" href="/privacidad">política de privacidad</Link>.
+          </p>
         </form>
       </section>
     </main>
