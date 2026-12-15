@@ -3,7 +3,7 @@ import { z } from "zod";
 export const patientId = z.string().uuid();
 export const preferenceInput = z.object({
   patientId,
-  channel: z.enum(["in_app", "email", "sms", "whatsapp"]),
+  channel: z.enum(["in_app", "email", "sms", "whatsapp", "push"]),
   recipient: z.string().trim().min(1).max(320),
   enabled: z.boolean().default(true),
   reminderMinutes: z.number().int().min(0).max(43200).default(1440),
@@ -13,7 +13,7 @@ export const notificationInput = z.object({
   patientId: patientId.nullable().optional().default(null),
   title: z.string().trim().min(2).max(200),
   templateCode: z.string().trim().min(2).max(80).default("MANUAL"),
-  channel: z.enum(["in_app", "email", "sms", "whatsapp"]),
+  channel: z.enum(["in_app", "email", "sms", "whatsapp", "push"]),
   recipient: z.string().trim().min(1).max(320),
   subject: z.string().trim().max(300).nullable().optional().default(null),
   body: z.string().trim().min(1).max(10000),
@@ -29,7 +29,7 @@ export const alertRuleInput = z.object({
     "pending_anthropometry", "pending_review",
   ]),
   conditions: z.record(z.string(), z.unknown()).optional().default({}),
-  channels: z.array(z.enum(["in_app", "email", "sms", "whatsapp"])).min(1).max(4),
+  channels: z.array(z.enum(["in_app", "email", "sms", "whatsapp", "push"])).min(1).max(5),
   leadMinutes: z.number().int().min(0).max(525600).default(0),
   enabled: z.boolean().default(true),
 });

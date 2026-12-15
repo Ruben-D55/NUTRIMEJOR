@@ -148,6 +148,16 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/EducationInput' }
       responses: { '201': { description: Material registrado } }
+  /v1/supplements:
+    get:
+      responses: { '200': { description: Suplementos con evidencia y advertencias de la organización } }
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplementInput' }
+      responses: { '201': { description: Evidencia de suplemento registrada } }
   /v1/migrations/legacy-catalogs:
     post:
       responses: { '200': { description: Migración idempotente del catálogo legado } }
@@ -260,3 +270,18 @@ components:
         description: { type: [string, 'null'], maxLength: 1000 }
         storagePath: { type: string, minLength: 1, maxLength: 500 }
         tags: { type: array, maxItems: 50, items: { type: string, maxLength: 100 } }
+    SupplementInput:
+      type: object
+      required: [name, form, evidenceLevel, sourceReference]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 200 }
+        form: { type: string, minLength: 2, maxLength: 120 }
+        evidenceLevel: { type: string, enum: [A, B, C, insufficient] }
+        sourceReference: { type: string, minLength: 3, maxLength: 1000 }
+        sourceDate: { type: [string, 'null'], format: date }
+        doseMin: { type: [number, 'null'], minimum: 0 }
+        doseMax: { type: [number, 'null'], minimum: 0 }
+        doseUnit: { type: [string, 'null'], maxLength: 40 }
+        contraindications: { type: array, maxItems: 100, items: { type: string, minLength: 2, maxLength: 200 } }
+        interactions: { type: array, maxItems: 100, items: { type: string, minLength: 2, maxLength: 200 } }
+        notes: { type: [string, 'null'], maxLength: 2000 }

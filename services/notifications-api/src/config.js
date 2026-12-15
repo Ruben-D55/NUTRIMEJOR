@@ -24,6 +24,13 @@ export const config = {
     whatsappApiUrl: process.env.WHATSAPP_API_URL || "",
     whatsappApiKey: process.env.WHATSAPP_API_KEY || "",
     whatsappEnabled: process.env.WHATSAPP_ENABLED === "true",
+    smsApiUrl: process.env.SMS_API_URL || "",
+    smsApiKey: process.env.SMS_API_KEY || "",
+    smsFrom: process.env.SMS_FROM || "NUTRIMEJOR",
+    smsEnabled: process.env.SMS_ENABLED === "true",
+    pushApiUrl: process.env.PUSH_API_URL || "",
+    pushApiKey: process.env.PUSH_API_KEY || "",
+    pushEnabled: process.env.PUSH_ENABLED === "true",
   },
   db: {
     server: process.env.DB_SERVER || "localhost",

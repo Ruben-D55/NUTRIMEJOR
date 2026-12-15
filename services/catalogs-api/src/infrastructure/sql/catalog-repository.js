@@ -626,6 +626,45 @@ export class SqlCatalogRepository {
     return result.recordset[0];
   }
 
+  async listSupplements(actor) {
+    const pool = await database();
+    const result = await requestFor(pool, actor).query(`SELECT IdSupplementEvidence AS id,
+      Name AS name, Form AS form, EvidenceLevel AS evidenceLevel, SourceReference AS sourceReference,
+      SourceDate AS sourceDate, DoseMin AS doseMin, DoseMax AS doseMax, DoseUnit AS doseUnit,
+      Contraindications AS contraindications, Interactions AS interactions, Notes AS notes,
+      Version AS version, CreatedAt AS createdAt, UpdatedAt AS updatedAt
+      FROM SupplementEvidence WHERE IdOrganizacion=@organizationId AND Active=1 ORDER BY Name`);
+    return result.recordset.map((item) => ({
+      ...item,
+      contraindications: json(item.contraindications),
+      interactions: json(item.interactions),
+    }));
+  }
+
+  async createSupplement(actor, input) {
+    const pool = await database();
+    const result = await requestFor(pool, actor)
+      .input("name", sql.NVarChar(200), input.name)
+      .input("form", sql.NVarChar(120), input.form)
+      .input("evidenceLevel", sql.VarChar(20), input.evidenceLevel)
+      .input("sourceReference", sql.NVarChar(1000), input.sourceReference)
+      .input("sourceDate", sql.Date, input.sourceDate)
+      .input("doseMin", sql.Decimal(18, 6), input.doseMin)
+      .input("doseMax", sql.Decimal(18, 6), input.doseMax)
+      .input("doseUnit", sql.NVarChar(40), input.doseUnit)
+      .input("contraindications", sql.NVarChar(sql.MAX), JSON.stringify(input.contraindications))
+      .input("interactions", sql.NVarChar(sql.MAX), JSON.stringify(input.interactions))
+      .input("notes", sql.NVarChar(2000), input.notes)
+      .query(`INSERT INTO SupplementEvidence
+        (IdOrganizacion, IdNutricionista, Name, Form, EvidenceLevel, SourceReference,
+         SourceDate, DoseMin, DoseMax, DoseUnit, Contraindications, Interactions, Notes)
+        OUTPUT INSERTED.IdSupplementEvidence AS id, INSERTED.Name AS name,
+               INSERTED.EvidenceLevel AS evidenceLevel, INSERTED.Version AS version
+        VALUES (@organizationId, @ownerId, @name, @form, @evidenceLevel, @sourceReference,
+                @sourceDate, @doseMin, @doseMax, @doseUnit, @contraindications, @interactions, @notes)`);
+    return result.recordset[0];
+  }
+
   async migrateLegacy(actor) {
     const pool = await database();
     const transaction = new sql.Transaction(pool);

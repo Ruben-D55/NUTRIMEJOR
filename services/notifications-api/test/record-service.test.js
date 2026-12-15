@@ -34,6 +34,20 @@ test("stores validated patient channel preferences", async () => {
   assert.equal(received.input.enabled, true);
 });
 
+test("accepts push notification preferences for an external provider", async () => {
+  let received;
+  const service = new RecordService({}, {
+    setPreference: async (_actor, input) => ((received = input), { id: "push-preference" }),
+  }, { assert: async () => true });
+  const result = await service.setPreference({ id: 7 }, {
+    patientId: "11111111-1111-4111-8111-111111111111",
+    channel: "push",
+    recipient: "device-token",
+  });
+  assert.equal(result.id, "push-preference");
+  assert.equal(received.channel, "push");
+});
+
 test("requires automation entitlement for configurable alert rules", async () => {
   const checked = [];
   let received;

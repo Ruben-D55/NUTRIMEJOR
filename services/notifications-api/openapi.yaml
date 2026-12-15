@@ -145,7 +145,7 @@ components:
           type: array
           minItems: 1
           maxItems: 4
-          items: { type: string, enum: [in_app, email, sms, whatsapp] }
+          items: { type: string, enum: [in_app, email, sms, whatsapp, push] }
         leadMinutes: { type: integer, minimum: 0, maximum: 525600 }
         enabled: { type: boolean }
     AlertRule:

@@ -17,7 +17,14 @@ async function deliver(item, config) {
     if (!config.delivery.whatsappEnabled || !config.delivery.whatsappApiUrl) throw new Error("Canal WhatsApp todavía no habilitado.");
     return providerRequest(config.delivery.whatsappApiUrl, config.delivery.whatsappApiKey, { to: item.recipient, text: item.body });
   }
-  if (item.channel === "sms") throw new Error("Proveedor SMS no configurado.");
+  if (item.channel === "sms") {
+    if (!config.delivery.smsEnabled || !config.delivery.smsApiUrl) throw new Error("Proveedor SMS no configurado.");
+    return providerRequest(config.delivery.smsApiUrl, config.delivery.smsApiKey, { to: item.recipient, text: item.body, from: config.delivery.smsFrom });
+  }
+  if (item.channel === "push") {
+    if (!config.delivery.pushEnabled || !config.delivery.pushApiUrl) throw new Error("Proveedor push no configurado.");
+    return providerRequest(config.delivery.pushApiUrl, config.delivery.pushApiKey, { to: item.recipient, title: item.title, body: item.body });
+  }
   console.log(JSON.stringify({
     message: "notification delivered",
     channel: item.channel,

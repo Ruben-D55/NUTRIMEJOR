@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { RecordService } from "../src/application/record-service.js";
+import { calculateHydration, calculateRequirements, requirementSchema } from "../src/domain/record.js";
 
 const patientId = "f58e9c5e-8ff6-44d7-b16a-c22de422da99";
 const foodId = "4bd49bf1-95f7-4762-a3c5-cdd064812d31";
@@ -110,4 +111,47 @@ test("assistants cannot access meal plans", () => {
 test("rejects an invalid patient id", () => {
   const service = new RecordService({ list: async () => [] });
   assert.throws(() => service.list({ id: 7 }, "invalid"));
+});
+
+test("calculates Harris-Benedict revisada with versioned provenance", () => {
+  const result = calculateRequirements({
+    weightKg: 70, heightCm: 175, ageYears: 30, sex: "male",
+    formulaCode: "HARRIS_BENEDICT_REVISED", activityFactor: 1.2,
+    thermicEffectPercent: 10, injuryStressFactor: 1,
+    energyModel: "activity_factor", neatKcal: null, trainingEnergyKcal: null,
+    macroMode: "percentage", macroPercentages: { carbohydrate: 50, protein: 20, fat: 30 }, macroGramsPerKg: null,
+  });
+  assert.equal(result.formulaCode, "HARRIS_BENEDICT_REVISED");
+  assert.equal(result.formulaVersion, "1.0.0");
+  assert.equal(result.basalEnergy, 1695.667);
+  assert.equal(result.source.includes("Roza"), true);
+});
+
+test("requires lean mass for Katch-McArdle and calculates Sport TDEE breakdown", () => {
+  assert.throws(() => requirementSchema.parse({
+    weightKg: 70, heightCm: 175, ageYears: 30, sex: "male",
+    formulaCode: "KATCH_MCARDLE", activityFactor: 1.2,
+    thermicEffectPercent: 10, injuryStressFactor: 1,
+    energyModel: "activity_factor", neatKcal: null, trainingEnergyKcal: null,
+    macroMode: "percentage", macroPercentages: { carbohydrate: 50, protein: 20, fat: 30 }, macroGramsPerKg: null,
+  }));
+  const result = calculateRequirements({
+    weightKg: 70, heightCm: 175, ageYears: 30, sex: "male",
+    formulaCode: "CUNNINGHAM", leanMassKg: 56, activityFactor: 1.2,
+    thermicEffectPercent: 10, injuryStressFactor: 1,
+    energyModel: "sport_tdee", neatKcal: 500, trainingEnergyKcal: 700,
+    macroMode: "grams_per_kg", macroPercentages: { carbohydrate: 50, protein: 20, fat: 30 },
+    macroGramsPerKg: { carbohydrate: 6, protein: 1.8, fat: 1 },
+  });
+  assert.equal(result.basalEnergy, 1732);
+  assert.equal(result.tdee.neatEnergy, 500);
+  assert.equal(result.tdee.trainingEnergy, 700);
+  assert.equal(result.macros[0].gramsPerKg, 6);
+});
+
+test("calculates baseline and training hydration", () => {
+  const result = calculateHydration({ weightKg: 70, sweatRateLitersPerHour: 1, durationMinutes: 90, climateAdjustmentPercent: 10 });
+  assert.equal(result.basalMl, 2450);
+  assert.equal(result.trainingMl, 1500);
+  assert.equal(result.totalMl, 4345);
 });

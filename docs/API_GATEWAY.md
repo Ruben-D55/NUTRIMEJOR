@@ -32,6 +32,11 @@ módulo se usa `GET /api/v1/{modulo}/_health/ready`.
 - Acepta o genera `x-correlation-id`, lo propaga a la API y lo devuelve al cliente.
 
 Los parámetros se configuran con `GATEWAY_TIMEOUT_MS`, `GATEWAY_RETRIES`,
+`AUTH_PUBLIC_RATE_LIMIT`, `AUTH_PUBLIC_RATE_WINDOW_MS`, `GATEWAY_RATE_LIMIT` y
+`USER_RATE_LIMIT`. Los valores predeterminados mantienen 12 intentos de
+autenticación por IP cada 15 minutos, 600 solicitudes generales por minuto y
+300 solicitudes por usuario por minuto. Para pruebas E2E locales se pueden
+elevar mediante variables de entorno sin cambiar los valores de producción.
 `CIRCUIT_FAILURE_THRESHOLD`, `CIRCUIT_OPEN_MS` y `CORS_ALLOWED_ORIGINS`. La clave HMAC
 se carga desde `.env` y no está escrita en `docker-compose.yml`.
 

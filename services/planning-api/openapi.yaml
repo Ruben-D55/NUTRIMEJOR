@@ -184,9 +184,18 @@ components:
         heightCm: { type: number, exclusiveMinimum: 0, maximum: 300 }
         ageYears: { type: integer, minimum: 1, maximum: 130 }
         sex: { type: string, enum: [male, female] }
-        formulaCode: { type: string, enum: [MIFFLIN_ST_JEOR], default: MIFFLIN_ST_JEOR }
+        formulaCode: { type: string, enum: [MIFFLIN_ST_JEOR, HARRIS_BENEDICT_REVISED, KATCH_MCARDLE, CUNNINGHAM], default: MIFFLIN_ST_JEOR }
+        leanMassKg: { type: [number, 'null'], exclusiveMinimum: 0, maximum: 1000, description: Masa libre de grasa requerida por Katch-McArdle y Cunningham }
         activityFactor: { type: number, minimum: 1, maximum: 3 }
         thermicEffectPercent: { type: number, minimum: 0, maximum: 30, default: 10 }
+        injuryStressFactor: { type: number, minimum: 0.5, maximum: 2, default: 1 }
+        energyModel: { type: string, enum: [activity_factor, sport_tdee], default: activity_factor }
+        neatKcal: { type: [number, 'null'], minimum: 0, maximum: 10000 }
+        trainingEnergyKcal: { type: [number, 'null'], minimum: 0, maximum: 10000 }
+        sweatRateLitersPerHour: { type: number, minimum: 0, maximum: 20, default: 0 }
+        trainingDurationMinutes: { type: number, minimum: 0, maximum: 1440, default: 0 }
+        climateAdjustmentPercent: { type: number, minimum: 0, maximum: 100, default: 0 }
+        macroMode: { type: string, enum: [percentage, grams_per_kg], default: percentage }
         macroPercentages:
           type: object
           description: Carbohidrato, proteína y grasa deben sumar 100.
@@ -195,6 +204,12 @@ components:
             carbohydrate: { type: number, minimum: 0, maximum: 100 }
             protein: { type: number, minimum: 0, maximum: 100 }
             fat: { type: number, minimum: 0, maximum: 100 }
+        macroGramsPerKg:
+          type: [object, 'null']
+          properties:
+            carbohydrate: { type: number, exclusiveMinimum: 0, maximum: 20 }
+            protein: { type: number, exclusiveMinimum: 0, maximum: 5 }
+            fat: { type: number, exclusiveMinimum: 0, maximum: 3 }
         nutrientTargets:
           type: array
           maxItems: 200

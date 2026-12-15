@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { RecordService } from "../src/application/record-service.js";
+import { calculateSport } from "../src/domain/record.js";
 
 const patientId = "f58e9c5e-8ff6-44d7-b16a-c22de422da99";
 
@@ -92,4 +93,101 @@ test("assistants cannot access clinical measurements", () => {
 test("rejects an invalid patient id", () => {
   const service = new RecordService({ list: async () => [] });
   assert.throws(() => service.list({ id: 7 }, "invalid"));
+});
+
+test("calculates Sport body composition, somatotype, VO2 and muscle index", async () => {
+  const checked = [];
+  let stored;
+  const service = new RecordService(
+    { createSport: async (_actor, input) => ((stored = input), { id: "sport" }) },
+    { assert: async (organizationId, feature) => checked.push([organizationId, feature]) },
+  );
+  const input = {
+    patientId,
+    evaluatorId: "11111111-1111-4111-8111-111111111111",
+    protocolCode: "ISAK_2",
+    sport: "Ciclismo",
+    trainingPhase: "Base",
+    assessedAt: "2026-12-14T12:00:00Z",
+    ageYears: 30,
+    sex: "male",
+    weightKg: 70,
+    heightCm: 175,
+    muscleMassKg: 32,
+    measurements: [
+      ["skinfold", "chest", 10, "mm"], ["skinfold", "abdomen", 15, "mm"], ["skinfold", "thigh", 12, "mm"],
+      ["skinfold", "triceps", 12, "mm"], ["skinfold", "subscapular", 14, "mm"], ["skinfold", "suprailiac", 13, "mm"],
+      ["diameter", "humerus_breadth", 7, "cm"], ["diameter", "femur_breadth", 10, "cm"],
+      ["circumference", "arm_girth", 32, "cm"], ["circumference", "calf_girth", 38, "cm"],
+    ].map(([category, code, value, unit]) => ({ category, code, value, unit, side: "midline", equipment: "ISAK kit" })),
+    performance: { test: "cooper", distanceMeters: 3000, durationMinutes: 12, heartRateBpm: null },
+    hydration: null,
+  };
+  const result = await service.createSport({ id: 7, organizationId: patientId }, input);
+  assert.equal(result.id, "sport");
+  assert.deepEqual(checked, [[patientId, "measurements.sport"]]);
+  assert.equal(stored.calculations.some((item) => item.formulaCode === "VO2_MAX_COOPER"), true);
+  assert.equal(stored.calculations.some((item) => item.formulaCode === "SKELETAL_MUSCLE_INDEX"), true);
+  assert.equal(stored.calculations.filter((item) => item.formulaCode.startsWith("SOMATOTYPE_")).length, 3);
+  assert.equal(stored.calculations.find((item) => item.formulaCode === "VO2_MAX_COOPER").inputs.interpretation.profile, "general_adult_reference");
+});
+
+test("calculates Rockport VO2 only with required inputs", () => {
+  const result = calculateSport({
+    ageYears: 30,
+    sex: "female",
+    weightKg: 60,
+    heightCm: 165,
+    bodyFatPercent: null,
+    muscleMassKg: null,
+    measurements: [],
+    performance: { test: "rockport", distanceMeters: null, durationMinutes: 15, heartRateBpm: 150 },
+    hydration: null,
+  });
+  assert.equal(result[0].formulaCode, "VO2_MAX_ROCKPORT");
+  assert.equal(result[0].unit, "ml/kg/min");
+});
+
+test("accepts ISAK 3 evaluators and rejects incomplete Cooper inputs", async () => {
+  let evaluator;
+  const service = new RecordService(
+    { createEvaluator: async (_actor, input) => ((evaluator = input), { id: "evaluator" }), createSport: async () => ({}) },
+    { assert: async () => {} },
+  );
+  await service.createEvaluator({ id: 7, organizationId: patientId }, {
+    displayName: "Evaluador ISAK 3",
+    isakLevel: 3,
+    accreditationCode: "ISAK3-001",
+  });
+  assert.equal(evaluator.isakLevel, 3);
+
+  await assert.rejects(() => service.createSport({ id: 7, organizationId: patientId }, {
+    patientId,
+    evaluatorId: "11111111-1111-4111-8111-111111111111",
+    protocolCode: "ISAK_3",
+    sport: "Atletismo",
+    assessedAt: "2026-12-14T12:00:00Z",
+    ageYears: 25,
+    sex: "male",
+    measurements: [{ category: "skinfold", code: "chest", value: 10, unit: "mm", side: "midline", equipment: "ISAK kit" }],
+    performance: { test: "cooper", durationMinutes: 12, distanceMeters: null, heartRateBpm: null },
+  }));
+});
+
+test("adds a versioned sweat-rate interpretation without changing the result", () => {
+  const result = calculateSport({
+    ageYears: 30,
+    sex: "male",
+    weightKg: 70,
+    heightCm: 175,
+    bodyFatPercent: null,
+    muscleMassKg: null,
+    measurements: [],
+    performance: null,
+    hydration: { preWeightKg: 70, postWeightKg: 69, fluidIntakeLiters: 0.5, urineLiters: 0, durationMinutes: 60 },
+  });
+  assert.equal(result[0].formulaCode, "SWEAT_RATE");
+  assert.equal(result[0].result, 1.5);
+  assert.equal(result[0].inputs.interpretation.code, "HIGH");
+  assert.equal(result[0].inputs.interpretation.version, "1.0.0");
 });

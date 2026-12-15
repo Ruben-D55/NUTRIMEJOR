@@ -16,7 +16,10 @@ export function proxy(request: NextRequest) {
   }
   const stateChanging = !["GET", "HEAD", "OPTIONS"].includes(request.method);
   const origin = request.headers.get("origin");
-  if (stateChanging && origin && origin !== request.nextUrl.origin) {
+  const allowedOrigins = new Set((process.env.NEXT_ALLOWED_ORIGINS || request.nextUrl.origin)
+    .split(",").map((value) => value.trim()).filter(Boolean));
+  allowedOrigins.add(request.nextUrl.origin);
+  if (stateChanging && origin && !allowedOrigins.has(origin)) {
     return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
   }
   const response = NextResponse.next();

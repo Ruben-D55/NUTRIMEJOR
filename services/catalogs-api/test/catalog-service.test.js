@@ -55,3 +55,27 @@ test("copies a visible food without accepting a global mutation", async () => {
   const result = await service.copyFood(actor, "4bd49bf1-95f7-4762-a3c5-cdd064812d31");
   assert.equal(result.id, "copy");
 });
+
+test("validates and stores supplement evidence with safety metadata", async () => {
+  let received;
+  const service = new CatalogService({
+    createSupplement: async (_actor, input) => ((received = input), { id: "supplement", version: 1 }),
+    listSupplements: async () => [{ id: "supplement", evidenceLevel: "A" }],
+  });
+  const result = await service.createSupplement(actor, {
+    name: "Creatina monohidratada",
+    form: "Polvo",
+    evidenceLevel: "A",
+    sourceReference: "Revisión sistemática 2024",
+    doseMin: 3,
+    doseMax: 5,
+    doseUnit: "g/día",
+    contraindications: ["Enfermedad renal sin supervisión"],
+    interactions: ["Revisar medicación concomitante"],
+  });
+  assert.equal(result.id, "supplement");
+  assert.deepEqual(received.contraindications, ["Enfermedad renal sin supervisión"]);
+  assert.throws(() => service.createSupplement(actor, {
+    name: "Creatina", form: "Polvo", evidenceLevel: "A", sourceReference: "Fuente válida", doseMin: 6, doseMax: 3,
+  }));
+});

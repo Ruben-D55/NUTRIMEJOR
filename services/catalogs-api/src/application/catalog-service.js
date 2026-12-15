@@ -2,7 +2,7 @@ import { z } from "zod";
 import { forbidden, notFound } from "../domain/errors.js";
 
 function protectedRepository(repository) {
-  const reads = new Set(["list", "listNutrients", "listFoods", "getFood", "listRecipes", "getRecipe", "listRecommendations", "listEducation"]);
+  const reads = new Set(["list", "listNutrients", "listFoods", "getFood", "listRecipes", "getRecipe", "listRecommendations", "listEducation", "listSupplements"]);
   return new Proxy(repository, { get(target, property, receiver) {
     const original=Reflect.get(target, property, receiver);
     if (typeof original !== "function") return original;
@@ -94,6 +94,24 @@ const educationSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional().default(null),
   storagePath: z.string().trim().min(1).max(500),
   tags: z.array(z.string().trim().min(1).max(100)).max(50).optional().default([]),
+});
+
+const supplementSchema = z.object({
+  name: z.string().trim().min(2).max(200),
+  form: z.string().trim().min(2).max(120),
+  evidenceLevel: z.enum(["A", "B", "C", "insufficient"]),
+  sourceReference: z.string().trim().min(3).max(1000),
+  sourceDate: z.iso.date().nullable().optional().default(null),
+  doseMin: z.number().finite().nonnegative().nullable().optional().default(null),
+  doseMax: z.number().finite().nonnegative().nullable().optional().default(null),
+  doseUnit: z.string().trim().max(40).nullable().optional().default(null),
+  contraindications: z.array(z.string().trim().min(2).max(200)).max(100).optional().default([]),
+  interactions: z.array(z.string().trim().min(2).max(200)).max(100).optional().default([]),
+  notes: z.string().trim().max(2000).nullable().optional().default(null),
+}).superRefine((value, context) => {
+  if (value.doseMin !== null && value.doseMax !== null && value.doseMin > value.doseMax) {
+    context.addIssue({ code: "custom", path: ["doseMin"], message: "La dosis mínima no puede superar la máxima." });
+  }
 });
 
 export class CatalogService {
@@ -221,6 +239,14 @@ export class CatalogService {
 
   createEducation(actor, input) {
     return this.repository.createEducation(actor, educationSchema.parse(input));
+  }
+
+  listSupplements(actor) {
+    return this.repository.listSupplements(actor);
+  }
+
+  createSupplement(actor, input) {
+    return this.repository.createSupplement(actor, supplementSchema.parse(input));
   }
 
   migrateLegacy(actor) {

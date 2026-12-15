@@ -129,6 +129,12 @@ export function createServer(catalogs, identity, config, readiness) {
       if (url.pathname === "/v1/education-resources" && request.method === "POST") {
         return send(response, 201, await catalogs.createEducation(actor, await readJson(request)), requestId);
       }
+      if (url.pathname === "/v1/supplements" && request.method === "GET") {
+        return send(response, 200, await catalogs.listSupplements(actor), requestId);
+      }
+      if (url.pathname === "/v1/supplements" && request.method === "POST") {
+        return send(response, 201, await catalogs.createSupplement(actor, await readJson(request)), requestId);
+      }
       if (url.pathname === "/v1/migrations/legacy-catalogs" && request.method === "POST") {
         return send(response, 200, await catalogs.migrateLegacy(actor), requestId);
       }

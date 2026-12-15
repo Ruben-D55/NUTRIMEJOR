@@ -7,7 +7,12 @@ import { MetricsRegistry } from "./infrastructure/observability/metrics.js";
 import { Telemetry } from "./infrastructure/observability/telemetry.js";
 
 const verifier = new JwtVerifier(config.serviceUrls.identity, config.jwtIssuer, config.jwtAudience);
-const limiter = new RateLimiter();
+const limiter = new RateLimiter({
+  publicAuthLimit: config.publicAuthRateLimit,
+  publicAuthWindowMs: config.publicAuthRateWindowMs,
+  allLimit: config.allRateLimit,
+  userLimit: config.userRateLimit,
+});
 const breaker = new CircuitBreaker({ threshold: config.circuitFailures, openMs: config.circuitOpenMs });
 const observability = {
   metrics: new MetricsRegistry(),

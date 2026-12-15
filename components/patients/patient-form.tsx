@@ -59,6 +59,7 @@ export function PatientForm({ patient }: { patient?: Patient }) {
               value={String(data[key as keyof typeof data] ?? "")}
               onChange={(event) => set(key, event.target.value)}
               type={type}
+              aria-label={label}
               maxLength={key === "country" ? 2 : undefined}
               className="field !mt-0"
               required={key === "names" || key === "lastNames"}

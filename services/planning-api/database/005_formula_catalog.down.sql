@@ -1,0 +1,3 @@
+DELETE FROM PlanningFormulaDefinitions
+WHERE (Code='HARRIS_BENEDICT_REVISED' OR Code='KATCH_MCARDLE' OR Code='CUNNINGHAM')
+  AND Version='1.0.0';

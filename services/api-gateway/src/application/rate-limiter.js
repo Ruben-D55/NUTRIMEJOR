@@ -1,6 +1,15 @@
 export class RateLimiter {
-  constructor(now = () => Date.now()) {
-    this.now = now;
+  constructor(nowOrOptions = () => Date.now(), options = {}) {
+    this.now = typeof nowOrOptions === "function" ? nowOrOptions : (() => Date.now());
+    const configured = typeof nowOrOptions === "function" ? options : nowOrOptions;
+    this.limits = {
+      publicAuthLimit: configured.publicAuthLimit ?? 12,
+      publicAuthWindowMs: configured.publicAuthWindowMs ?? 900000,
+      allLimit: configured.allLimit ?? 600,
+      allWindowMs: configured.allWindowMs ?? 60000,
+      userLimit: configured.userLimit ?? 300,
+      userWindowMs: configured.userWindowMs ?? 60000,
+    };
     this.buckets = new Map();
   }
 
@@ -20,8 +29,12 @@ export class RateLimiter {
       const now = this.now();
       for (const [key, bucket] of this.buckets) if (bucket.resetAt <= now) this.buckets.delete(key);
     }
-    const ipResult = this.consume(`ip:${ip}:${sensitive ? "auth" : "all"}`, sensitive ? 12 : 600, sensitive ? 900000 : 60000);
+    const ipResult = this.consume(
+      `ip:${ip}:${sensitive ? "auth" : "all"}`,
+      sensitive ? this.limits.publicAuthLimit : this.limits.allLimit,
+      sensitive ? this.limits.publicAuthWindowMs : this.limits.allWindowMs,
+    );
     if (!ipResult.allowed) return ipResult;
-    return userId ? this.consume(`user:${userId}`, 300, 60000) : ipResult;
+    return userId ? this.consume(`user:${userId}`, this.limits.userLimit, this.limits.userWindowMs) : ipResult;
   }
 }

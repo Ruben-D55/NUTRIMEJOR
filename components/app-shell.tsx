@@ -21,6 +21,7 @@ import {
   NotebookTabs,
   Ruler,
   Salad,
+  FlaskConical,
   Settings,
   Stethoscope,
   Sun,
@@ -58,6 +59,7 @@ const sections = [
     ["/catalogos/recetas", "Mis recetas", NotebookTabs],
     ["/catalogos/alimentos", "Mis alimentos", Apple],
     ["/catalogos/dietas", "Mis dietas", Salad],
+    ["/catalogos/suplementos", "Evidencia de suplementos", FlaskConical],
   ]],
   ["Gestión", [
     ["/notificaciones", "Notificaciones", BellRing],

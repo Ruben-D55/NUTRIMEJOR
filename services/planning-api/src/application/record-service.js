@@ -3,6 +3,7 @@ import {
   calculateMealDistribution,
   calculateRequirements,
   findRestrictionViolation,
+  formulaEntitlement,
   generatorInput,
   nutrientsForCatalogItem,
   publishInput,
@@ -41,6 +42,10 @@ export class RecordService {
   async create(actor, input, context = {}) {
     assertAccess(actor, null, true);
     const parsed = recordInput.parse(input);
+    const formulaFeature = formulaEntitlement[parsed.requirement.formulaCode];
+    if (formulaFeature && this.entitlements) {
+      await this.entitlements.assert(actor.organizationId, formulaFeature, context.requestId);
+    }
     const requirements = calculateRequirements(parsed.requirement);
     const mealDistribution = calculateMealDistribution(parsed.mealDistribution, requirements);
     const days = await Promise.all(parsed.days.map(async (day) => ({
@@ -99,6 +104,10 @@ export class RecordService {
   async generate(actor, input, context = {}) {
     assertAccess(actor);
     const parsed = generatorInput.parse(input);
+    const formulaFeature = formulaEntitlement[parsed.requirement.formulaCode];
+    if (formulaFeature && this.entitlements) {
+      await this.entitlements.assert(actor.organizationId, formulaFeature, context.requestId);
+    }
     const requirements = calculateRequirements(parsed.requirement);
     const snapshots = await Promise.all(parsed.candidateItems.map(async (item) => ({
       ...item,

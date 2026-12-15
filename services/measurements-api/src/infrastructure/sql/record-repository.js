@@ -487,7 +487,7 @@ export class SqlRecordRepository {
         .query(`SELECT IsakLevel AS level FROM SportEvaluators
           WHERE IdOrganizacion=@organizationId AND IdSportEvaluator=@evaluatorId AND Active=1`);
       const level = evaluator.recordset[0]?.level;
-      const requiredLevel = input.protocolCode === "ISAK_2" ? 2 : 1;
+      const requiredLevel = input.protocolCode === "ISAK_3" ? 3 : input.protocolCode === "ISAK_2" ? 2 : 1;
       if (!level || level < requiredLevel) {
         await transaction.rollback();
         return { invalidEvaluator: true };

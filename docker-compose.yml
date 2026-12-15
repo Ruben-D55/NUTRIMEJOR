@@ -141,6 +141,8 @@ services:
       IDENTITY_API_URL: http://identity-api:4001
       IDENTITY_TIMEOUT_MS: 3000
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-nutrimejor}:${RABBITMQ_PASSWORD:?Ejecuta npm run setup:env}@rabbitmq:5672
+      SUBSCRIPTIONS_API_URL: http://subscriptions-api:4004
+      SUBSCRIPTIONS_TIMEOUT_MS: 3000
       SERVICE_API_KEY: ${SERVICE_API_KEY:?Ejecuta npm run setup:env}
       RUN_MIGRATIONS_ON_STARTUP: ${RUN_MIGRATIONS_ON_STARTUP:-true}
     healthcheck:
@@ -229,6 +231,13 @@ services:
       WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
       WHATSAPP_API_URL: ${WHATSAPP_API_URL:-}
       WHATSAPP_API_KEY: ${WHATSAPP_API_KEY:-}
+      SMS_ENABLED: ${SMS_ENABLED:-false}
+      SMS_API_URL: ${SMS_API_URL:-}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_FROM: ${SMS_FROM:-NUTRIMEJOR}
+      PUSH_ENABLED: ${PUSH_ENABLED:-false}
+      PUSH_API_URL: ${PUSH_API_URL:-}
+      PUSH_API_KEY: ${PUSH_API_KEY:-}
 
   nutrition-api:
     <<: *api-common
@@ -329,9 +338,13 @@ services:
       SERVICE_API_KEY: ${SERVICE_API_KEY:?Ejecuta npm run setup:env}
       JWT_ISSUER: ${JWT_ISSUER:-nutrimejor-identity}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-nutrimejor-services}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5050}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5050,http://127.0.0.1:5050}
       GATEWAY_TIMEOUT_MS: ${GATEWAY_TIMEOUT_MS:-5000}
       GATEWAY_RETRIES: ${GATEWAY_RETRIES:-2}
+      AUTH_PUBLIC_RATE_LIMIT: ${AUTH_PUBLIC_RATE_LIMIT:-12}
+      AUTH_PUBLIC_RATE_WINDOW_MS: ${AUTH_PUBLIC_RATE_WINDOW_MS:-900000}
+      GATEWAY_RATE_LIMIT: ${GATEWAY_RATE_LIMIT:-600}
+      USER_RATE_LIMIT: ${USER_RATE_LIMIT:-300}
       CIRCUIT_FAILURE_THRESHOLD: ${CIRCUIT_FAILURE_THRESHOLD:-5}
       CIRCUIT_OPEN_MS: ${CIRCUIT_OPEN_MS:-30000}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
@@ -363,6 +376,7 @@ services:
     environment:
       NODE_ENV: production
       GATEWAY_API_URL: http://api-gateway:4080
+      NEXT_ALLOWED_ORIGINS: ${NEXT_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       GATEWAY_TIMEOUT_MS: ${GATEWAY_TIMEOUT_MS:-5000}
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-10}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
