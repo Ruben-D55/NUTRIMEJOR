@@ -7,11 +7,11 @@ html.dark { --primary: 156 72% 58%; --surface: 163 32% 10%; }
 html { scroll-behavior: smooth; }
 body {
   @apply m-0 text-emerald-950 antialiased dark:text-slate-100;
-  background-color: #f4fbf8;
-  background-image: radial-gradient(circle at 10% 10%, rgba(167, 139, 250, .18) 0 2px, transparent 3px), radial-gradient(circle at 90% 20%, rgba(251, 113, 133, .15) 0 2px, transparent 3px), linear-gradient(135deg, rgba(16, 185, 129, .05) 25%, transparent 25%, transparent 50%, rgba(124, 58, 237, .05) 50%, rgba(124, 58, 237, .05) 75%, transparent 75%);
-  background-size: 42px 42px, 58px 58px, 28px 28px;
+  background-color: #f7f4fb;
+  background-image: radial-gradient(ellipse at 8% 12%, rgba(196, 181, 253, .48) 0, transparent 42%), radial-gradient(ellipse at 92% 18%, rgba(251, 113, 133, .3) 0, transparent 38%), radial-gradient(ellipse at 55% 105%, rgba(16, 185, 129, .28) 0, transparent 48%), repeating-linear-gradient(135deg, rgba(91, 33, 110, .025) 0 1px, transparent 1px 9px);
+  background-attachment: fixed;
 }
-html.dark body { background-color: #24112d; background-image: radial-gradient(circle at 15% 15%, rgba(196, 181, 253, .16) 0 2px, transparent 3px), radial-gradient(circle at 85% 70%, rgba(251, 113, 133, .12) 0 2px, transparent 3px), linear-gradient(135deg, rgba(16, 185, 129, .08) 25%, transparent 25%, transparent 50%, rgba(196, 181, 253, .08) 50%, rgba(196, 181, 253, .08) 75%, transparent 75%); background-size: 46px 46px, 58px 58px, 30px 30px; }
+html.dark body { background-color: #24112d; background-image: radial-gradient(ellipse at 8% 12%, rgba(124, 58, 237, .32) 0, transparent 42%), radial-gradient(ellipse at 92% 18%, rgba(251, 113, 133, .2) 0, transparent 38%), radial-gradient(ellipse at 55% 105%, rgba(16, 185, 129, .25) 0, transparent 48%), repeating-linear-gradient(135deg, rgba(196, 181, 253, .035) 0 1px, transparent 1px 9px); background-attachment: fixed; }
 .card { @apply rounded-2xl border bg-white/55 shadow-sm backdrop-blur-xl backdrop-saturate-150 dark:bg-[#24112d]/55; border-color: rgba(255, 255, 255, .58); box-shadow: 0 12px 30px rgba(36, 17, 45, .08), inset 0 1px 0 rgba(255, 255, 255, .55); }
 .card:hover { box-shadow: 0 18px 42px rgba(91, 33, 110, .16), inset 0 1px 0 rgba(255, 255, 255, .7); }
 .nav { @apply flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-900 dark:text-slate-300 dark:hover:bg-emerald-900; }
