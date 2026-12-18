@@ -40,3 +40,12 @@ Los accesos de identidad se guardan con la IP cifrada mediante SHA-256. La base 
 
 GitHub Actions ejecuta auditoría de npm, revisión de dependencias, Trivy para código, secretos, configuración y todas las imágenes construidas, además de CodeQL para TypeScript/JavaScript y C#.
 
+## Controles de despliegue pendientes
+
+- El proxy redirige tráfico HTTP a HTTPS cuando el balanceador informa `x-forwarded-proto=http`, publica HSTS sobre HTTPS y entrega una política CSP en modo report-only para permitir una activación gradual.
+- Las rutas BFF `/api/*` requieren una cookie de sesión; únicamente `/api/auth/*` permanece público para iniciar sesión, registrar y recuperar cuentas.
+- El escaneo histórico de secretos se ejecuta en cada push y pull request mediante Gitleaks. Si se detecta una clave real, debe revocarse en el proveedor y rotarse fuera de Git.
+- Las bases SQL utilizan aislamiento por organización y autorización de aplicación. La activación de RLS nativo requiere elegir una plataforma compatible y ejecutar una migración específica por proveedor; no debe simularse con una clave pública.
+- Los documentos se generan como PDF en el servicio y no se aceptan cargas arbitrarias. Si se habilitan cargas futuras, deben pasar por almacenamiento administrado, lista MIME permitida, límite de tamaño, análisis antimalware y nombres generados por el servidor.
+- El cifrado de disco, WAF/anti-bot y la terminación TLS deben activarse en la plataforma de producción. Las claves deben permanecer en un gestor de secretos, nunca en el repositorio.
+
