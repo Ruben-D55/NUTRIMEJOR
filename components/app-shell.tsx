@@ -132,10 +132,10 @@ export default function Shell({ children, user }: { children: React.ReactNode; u
         className={`${open ? "block" : "hidden"} fixed inset-0 z-30 bg-black/40 lg:hidden`}
       />
       <aside
-        className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 z-40 flex w-72 flex-col border-r bg-white p-5 transition dark:border-emerald-800 dark:bg-emerald-950 lg:translate-x-0`}
+        className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 z-40 flex w-72 flex-col border-r border-teal-200/70 bg-gradient-to-b from-white via-emerald-50 to-cyan-50 p-5 shadow-xl shadow-emerald-950/10 transition dark:border-emerald-800 dark:from-emerald-950 dark:via-emerald-900 dark:to-teal-950 lg:translate-x-0`}
       >
         <div className="mb-8 flex items-center gap-3">
-          <b className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-700 text-xl text-white">N</b>
+          <b className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 via-teal-500 to-cyan-500 text-xl text-white shadow-lg shadow-teal-600/30">N</b>
           <div>
             <strong className="font-display">NUTRIMEJOR</strong>
             <small className="block text-xs text-slate-500">Gestión nutricional</small>
@@ -207,7 +207,7 @@ export default function Shell({ children, user }: { children: React.ReactNode; u
       </aside>
 
       <div className="lg:pl-72">
-        <header className="sticky top-0 z-20 flex h-20 items-center border-b bg-white/90 px-5 backdrop-blur dark:border-emerald-800 dark:bg-emerald-950/90">
+        <header className="sticky top-0 z-20 flex h-20 items-center border-b border-teal-200/70 bg-white/85 px-5 backdrop-blur dark:border-emerald-800 dark:bg-emerald-950/85">
           <button aria-label="Abrir menú" className="mr-4 lg:hidden" onClick={() => setOpen(true)}>
             <Menu />
           </button>
