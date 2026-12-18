@@ -8,23 +8,23 @@ html { scroll-behavior: smooth; }
 body {
   @apply m-0 text-emerald-950 antialiased dark:text-slate-100;
   background-color: #f4fbf8;
-  background-image: radial-gradient(circle at 10% 10%, rgba(45, 212, 191, .14) 0 2px, transparent 3px), radial-gradient(circle at 90% 20%, rgba(251, 191, 36, .12) 0 1px, transparent 2px), linear-gradient(135deg, rgba(16, 185, 129, .04) 25%, transparent 25%, transparent 50%, rgba(16, 185, 129, .04) 50%, rgba(16, 185, 129, .04) 75%, transparent 75%);
+  background-image: radial-gradient(circle at 10% 10%, rgba(167, 139, 250, .18) 0 2px, transparent 3px), radial-gradient(circle at 90% 20%, rgba(251, 113, 133, .15) 0 2px, transparent 3px), linear-gradient(135deg, rgba(16, 185, 129, .05) 25%, transparent 25%, transparent 50%, rgba(124, 58, 237, .05) 50%, rgba(124, 58, 237, .05) 75%, transparent 75%);
   background-size: 42px 42px, 58px 58px, 28px 28px;
 }
-html.dark body { background-color: #022c22; background-image: radial-gradient(circle at 15% 15%, rgba(45, 212, 191, .12) 0 2px, transparent 3px), linear-gradient(135deg, rgba(16, 185, 129, .08) 25%, transparent 25%, transparent 50%, rgba(16, 185, 129, .08) 50%, rgba(16, 185, 129, .08) 75%, transparent 75%); background-size: 46px 46px, 30px 30px; }
+html.dark body { background-color: #24112d; background-image: radial-gradient(circle at 15% 15%, rgba(196, 181, 253, .16) 0 2px, transparent 3px), radial-gradient(circle at 85% 70%, rgba(251, 113, 133, .12) 0 2px, transparent 3px), linear-gradient(135deg, rgba(16, 185, 129, .08) 25%, transparent 25%, transparent 50%, rgba(196, 181, 253, .08) 50%, rgba(196, 181, 253, .08) 75%, transparent 75%); background-size: 46px 46px, 58px 58px, 30px 30px; }
 .card { @apply rounded-2xl border bg-white/90 shadow-sm backdrop-blur-sm dark:bg-emerald-900/90; border-color: rgba(20, 184, 166, .2); }
 .card:hover { box-shadow: 0 14px 34px rgba(5, 150, 105, .12); }
 .nav { @apply flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-900 dark:text-slate-300 dark:hover:bg-emerald-900; }
 .active { @apply bg-emerald-100 font-semibold text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100; }
 
 @layer components {
-  .primary-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60; background: linear-gradient(135deg, #059669, #0d9488 55%, #14b8a6); }
+  .primary-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60; background: linear-gradient(135deg, #047857, #7c3aed 58%, #fb7185); }
   .secondary-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-white px-5 py-2.5 text-sm font-semibold text-emerald-800 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-50 disabled:opacity-60 dark:border-emerald-700 dark:bg-emerald-900 dark:text-emerald-100; border-color: rgba(20, 184, 166, .35); }
   .danger-button { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-rose-700 disabled:opacity-60; }
   .icon-button { @apply inline-grid h-11 w-11 place-items-center rounded-xl border bg-white text-emerald-700 transition hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-emerald-700 dark:bg-emerald-900 dark:text-emerald-100; }
   .field { @apply mt-2 min-h-11 w-full rounded-xl border bg-white px-3 text-emerald-950 shadow-sm placeholder:text-slate-400 focus:border-teal-500 dark:border-emerald-700 dark:bg-emerald-950 dark:text-slate-100; border-color: rgba(20, 184, 166, .35); }
   .field-error { @apply mt-1 text-sm text-rose-700 dark:text-rose-300; }
-  .crud-hero { @apply relative overflow-hidden rounded-3xl border p-6 shadow-sm sm:p-8; background: linear-gradient(120deg, #ecfdf5, #cffafe 52%, #fef3c7); border-color: rgba(20, 184, 166, .25); }
+  .crud-hero { @apply relative overflow-hidden rounded-3xl border p-6 shadow-sm sm:p-8; background: linear-gradient(120deg, #d1fae5, #ddd6fe 52%, #fecdd3); border-color: rgba(124, 58, 237, .25); }
   .crud-hero::after { content: ""; @apply pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[18px] border-white/40; }
   .metric-card { @apply transition duration-200 hover:-translate-y-1 hover:shadow-lg; }
   .filter-chip { @apply min-h-9 rounded-full border bg-white px-3 text-xs font-semibold text-emerald-700 transition hover:border-amber-400 hover:bg-amber-50 dark:border-emerald-800 dark:bg-emerald-900 dark:text-emerald-100; }

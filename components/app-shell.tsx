@@ -132,10 +132,10 @@ export default function Shell({ children, user }: { children: React.ReactNode; u
         className={`${open ? "block" : "hidden"} fixed inset-0 z-30 bg-black/40 lg:hidden`}
       />
       <aside
-        className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 z-40 flex w-72 flex-col border-r border-teal-200/70 bg-gradient-to-b from-white via-emerald-50 to-cyan-50 p-5 shadow-xl shadow-emerald-950/10 transition dark:border-emerald-800 dark:from-emerald-950 dark:via-emerald-900 dark:to-teal-950 lg:translate-x-0`}
+        className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 z-40 flex w-72 flex-col border-r border-violet-200/70 bg-gradient-to-b from-white via-violet-50 to-rose-50 p-5 shadow-xl shadow-violet-950/10 transition dark:border-violet-800 dark:from-[#24112d] dark:via-[#3b1d4b] dark:to-[#134e4a] lg:translate-x-0`}
       >
         <div className="mb-8 flex items-center gap-3">
-          <b className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 via-teal-500 to-cyan-500 text-xl text-white shadow-lg shadow-teal-600/30">N</b>
+          <b className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 via-violet-500 to-rose-400 text-xl text-white shadow-lg shadow-violet-600/30">N</b>
           <div>
             <strong className="font-display">NUTRIMEJOR</strong>
             <small className="block text-xs text-slate-500">Gestión nutricional</small>

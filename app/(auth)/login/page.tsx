@@ -34,12 +34,12 @@ export default function Login() {
 
   return (
     <main className="grid min-h-screen bg-[#f4fbf8] lg:grid-cols-[46%_1fr] dark:bg-emerald-950">
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-800 to-cyan-700 p-14 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-amber-300/30" />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full border-[22px] border-cyan-300/25" />
-        <b className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-200 to-lime-200 text-2xl text-emerald-950 shadow-lg">N</b>
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#24112d] via-[#5b216e] to-[#0f766e] p-14 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-[#c4b5fd]/35" />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full border-[22px] border-[#fb7185]/35" />
+        <b className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#c4b5fd] to-[#fb7185] text-2xl text-[#24112d] shadow-lg">N</b>
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-lime-200">Nutrición con propósito</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#ddd6fe]">Nutrición con propósito</p>
           <h1 className="mt-4 font-display text-6xl font-extrabold leading-tight">Cuida mejor.<br />Avanza mejor.</h1>
           <p className="mt-5 max-w-md text-emerald-100">Pacientes, planes y cálculos nutricionales en un solo lugar.</p>
         </div>
