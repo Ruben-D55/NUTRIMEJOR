@@ -44,8 +44,8 @@ export default function Login() {
           <p className="mt-5 max-w-md text-emerald-100">Pacientes, planes y cálculos nutricionales en un solo lugar.</p>
         </div>
       </section>
-      <section className="grid place-items-center bg-white/90 p-6 backdrop-blur-sm dark:bg-emerald-950/90">
-        <form className="w-full max-w-md" onSubmit={submit}>
+      <section className="grid place-items-center bg-white/35 p-6 backdrop-blur-xl dark:bg-[#24112d]/35">
+        <form className="glass-panel w-full max-w-md rounded-3xl p-7 sm:p-9" onSubmit={submit}>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">NUTRIMEJOR</p>
           <h2 className="mt-2 font-display text-4xl font-extrabold">{register ? "Crear cuenta" : "Iniciar sesión"}</h2>
           <p className="mt-3 text-slate-500">{register ? "Regístrate como nutricionista." : "Ingresa tus datos para acceder."}</p>

@@ -12,8 +12,8 @@ body {
   background-size: 42px 42px, 58px 58px, 28px 28px;
 }
 html.dark body { background-color: #24112d; background-image: radial-gradient(circle at 15% 15%, rgba(196, 181, 253, .16) 0 2px, transparent 3px), radial-gradient(circle at 85% 70%, rgba(251, 113, 133, .12) 0 2px, transparent 3px), linear-gradient(135deg, rgba(16, 185, 129, .08) 25%, transparent 25%, transparent 50%, rgba(196, 181, 253, .08) 50%, rgba(196, 181, 253, .08) 75%, transparent 75%); background-size: 46px 46px, 58px 58px, 30px 30px; }
-.card { @apply rounded-2xl border bg-white/90 shadow-sm backdrop-blur-sm dark:bg-emerald-900/90; border-color: rgba(20, 184, 166, .2); }
-.card:hover { box-shadow: 0 14px 34px rgba(5, 150, 105, .12); }
+.card { @apply rounded-2xl border bg-white/55 shadow-sm backdrop-blur-xl backdrop-saturate-150 dark:bg-[#24112d]/55; border-color: rgba(255, 255, 255, .58); box-shadow: 0 12px 30px rgba(36, 17, 45, .08), inset 0 1px 0 rgba(255, 255, 255, .55); }
+.card:hover { box-shadow: 0 18px 42px rgba(91, 33, 110, .16), inset 0 1px 0 rgba(255, 255, 255, .7); }
 .nav { @apply flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-900 dark:text-slate-300 dark:hover:bg-emerald-900; }
 .active { @apply bg-emerald-100 font-semibold text-emerald-900 dark:bg-emerald-800 dark:text-emerald-100; }
 
@@ -32,6 +32,7 @@ html.dark body { background-color: #24112d; background-image: radial-gradient(ci
   .data-table thead { @apply sticky top-0 z-10 bg-teal-50/95 text-xs uppercase tracking-wide text-teal-800 backdrop-blur dark:bg-emerald-950/95 dark:text-emerald-200; }
   .data-table tbody tr { @apply border-t border-emerald-100 transition hover:bg-amber-50/60 dark:border-emerald-800 dark:hover:bg-emerald-950/60; }
 }
+.glass-panel { @apply border bg-white/45 shadow-xl backdrop-blur-2xl backdrop-saturate-150 dark:bg-[#24112d]/45; border-color: rgba(255, 255, 255, .5); box-shadow: 0 24px 70px rgba(36, 17, 45, .16), inset 0 1px 0 rgba(255, 255, 255, .6); }
 :where(a,button,input,select,textarea):focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
 button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

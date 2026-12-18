@@ -132,7 +132,7 @@ export default function Shell({ children, user }: { children: React.ReactNode; u
         className={`${open ? "block" : "hidden"} fixed inset-0 z-30 bg-black/40 lg:hidden`}
       />
       <aside
-        className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 z-40 flex w-72 flex-col border-r border-violet-200/70 bg-gradient-to-b from-white via-violet-50 to-rose-50 p-5 shadow-xl shadow-violet-950/10 transition dark:border-violet-800 dark:from-[#24112d] dark:via-[#3b1d4b] dark:to-[#134e4a] lg:translate-x-0`}
+        className={`${open ? "translate-x-0" : "-translate-x-full"} fixed inset-y-0 z-40 flex w-72 flex-col border-r border-white/60 bg-white/45 p-5 shadow-xl shadow-violet-950/10 backdrop-blur-2xl backdrop-saturate-150 transition dark:border-white/10 dark:bg-[#24112d]/55 lg:translate-x-0`}
       >
         <div className="mb-8 flex items-center gap-3">
           <b className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-emerald-600 via-violet-500 to-rose-400 text-xl text-white shadow-lg shadow-violet-600/30">N</b>
@@ -207,7 +207,7 @@ export default function Shell({ children, user }: { children: React.ReactNode; u
       </aside>
 
       <div className="lg:pl-72">
-        <header className="sticky top-0 z-20 flex h-20 items-center border-b border-teal-200/70 bg-white/85 px-5 backdrop-blur dark:border-emerald-800 dark:bg-emerald-950/85">
+        <header className="sticky top-0 z-20 flex h-20 items-center border-b border-white/60 bg-white/45 px-5 backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-[#24112d]/55">
           <button aria-label="Abrir menú" className="mr-4 lg:hidden" onClick={() => setOpen(true)}>
             <Menu />
           </button>
