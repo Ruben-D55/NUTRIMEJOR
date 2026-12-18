@@ -83,14 +83,14 @@ export default async function Dashboard() {
       <section className="crud-hero relative overflow-hidden p-8 dark:border-emerald-800">
         <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border-[18px] border-teal-400/25" />
         <div className="pointer-events-none absolute bottom-[-5rem] right-1/3 h-40 w-40 rounded-full border-[14px] border-amber-300/30" />
-        <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
+        <p className="text-xs font-bold uppercase tracking-widest text-lime-200">
           Panel principal
         </p>
         <h1 className="mt-2 font-display text-3xl font-extrabold">Buen día 👋</h1>
-        <p className="mt-2 text-slate-500">Consulta la actividad actual de tu espacio de trabajo.</p>
+        <p className="mt-2 text-violet-100">Consulta la actividad actual de tu espacio de trabajo.</p>
         <Link
           href="/pacientes/nuevo"
-          className="primary-button relative mt-6"
+          className="relative mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#312e81] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#fef3c7]"
         >
           <UserPlus className="h-4 w-4" />
           Nuevo paciente
