@@ -20,7 +20,7 @@ export default function Login() {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        name: form.get("name"),
+        ...(register ? { name: form.get("name") } : {}),
         email: form.get("email"),
         password: form.get("password"),
       }),
@@ -33,37 +33,39 @@ export default function Login() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[46%_1fr]">
-      <section className="hidden bg-gradient-to-br from-emerald-950 to-emerald-700 p-14 text-white lg:flex lg:flex-col lg:justify-between">
-        <b className="grid h-14 w-14 place-items-center rounded-2xl bg-lime-200 text-2xl text-emerald-950">N</b>
+    <main className="grid min-h-screen bg-[#f4fbf8] lg:grid-cols-[46%_1fr] dark:bg-emerald-950">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-800 to-cyan-700 p-14 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-amber-300/30" />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full border-[22px] border-cyan-300/25" />
+        <b className="relative grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-200 to-lime-200 text-2xl text-emerald-950 shadow-lg">N</b>
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-lime-200">Nutrición con propósito</p>
           <h1 className="mt-4 font-display text-6xl font-extrabold leading-tight">Cuida mejor.<br />Avanza mejor.</h1>
           <p className="mt-5 max-w-md text-emerald-100">Pacientes, planes y cálculos nutricionales en un solo lugar.</p>
         </div>
       </section>
-      <section className="grid place-items-center bg-white p-6 dark:bg-emerald-950">
+      <section className="grid place-items-center bg-white/90 p-6 backdrop-blur-sm dark:bg-emerald-950/90">
         <form className="w-full max-w-md" onSubmit={submit}>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-700">NUTRIMEJOR</p>
           <h2 className="mt-2 font-display text-4xl font-extrabold">{register ? "Crear cuenta" : "Iniciar sesión"}</h2>
           <p className="mt-3 text-slate-500">{register ? "Regístrate como nutricionista." : "Ingresa tus datos para acceder."}</p>
           {register && <>
             <label className="mt-7 block text-sm font-semibold">Nombre completo</label>
-            <input name="name" className="mt-2 h-12 w-full rounded-xl border bg-transparent px-4" required />
+            <input name="name" className="field h-12" required />
           </>}
           <label className="mt-5 block text-sm font-semibold">Correo electrónico</label>
           <div className="relative mt-2">
             <Mail className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
-            <input name="email" className="h-12 w-full rounded-xl border bg-transparent pl-12" type="email" required />
+            <input name="email" className="field h-12 pl-12" type="email" required />
           </div>
           <label className="mt-5 block text-sm font-semibold">Contraseña</label>
           <div className="relative mt-2">
             <Lock className="absolute left-4 top-3.5 h-5 w-5 text-slate-400" />
-            <input name="password" className="h-12 w-full rounded-xl border bg-transparent pl-12" type="password" minLength={8} required />
+            <input name="password" className="field h-12 pl-12" type="password" minLength={8} required />
           </div>
           {!register && <Link className="mt-3 block text-right text-sm font-semibold text-emerald-700" href="/recuperar">¿Olvidaste tu contraseña?</Link>}
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
-          <button disabled={busy} className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 font-semibold text-white">
+          <button disabled={busy} className="primary-button mt-7 w-full">
             {busy ? "Procesando…" : <>{register ? "Crear cuenta" : "Ingresar"} <ArrowRight className="h-4 w-4" /></>}
           </button>
           <p className="mt-6 text-center text-sm text-slate-500">
