@@ -43,7 +43,7 @@ export async function callService(
   const token = cookieStore.get("nm_session")?.value;
   const headers = new Headers(options.headers);
   const method = options.method || "GET";
-  headers.set("accept", "application/json");
+  if (!headers.has("accept")) headers.set("accept", "application/json");
   headers.set("x-correlation-id", requestId(request));
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (options.body) headers.set("content-type", "application/json");
@@ -98,14 +98,30 @@ export async function proxyService(
   try {
     const method = request.method;
     const body = method === "GET" || method === "HEAD" ? undefined : await request.text();
-    const response = await callService(service, path, { method, body }, request);
-    const text = response.status === 204 ? null : await response.text();
-    return new NextResponse(text, {
+    const isDownload = service === "documents" && path.startsWith("/v1/download/");
+    const response = await callService(service, path, {
+      method,
+      body,
+      headers: isDownload ? { accept: "application/pdf" } : undefined,
+    }, request);
+    const contentType = response.headers.get("content-type") || "application/json";
+    const isBinary = isDownload || (!contentType.includes("application/json") && !contentType.startsWith("text/"));
+    const payload = response.status === 204
+      ? null
+      : isBinary
+        ? await response.arrayBuffer()
+        : await response.text();
+    const responseHeaders = new Headers({
+      "x-correlation-id": response.headers.get("x-correlation-id") || requestId(request),
+    });
+    if (payload !== null) responseHeaders.set("content-type", contentType);
+    for (const header of ["content-length", "content-disposition", "x-content-sha256", "x-content-type-options"]) {
+      const value = response.headers.get(header);
+      if (value) responseHeaders.set(header, value);
+    }
+    return new NextResponse(payload, {
       status: response.status,
-      headers: {
-        ...(text ? { "content-type": response.headers.get("content-type") || "application/json" } : {}),
-        "x-correlation-id": response.headers.get("x-correlation-id") || requestId(request),
-      },
+      headers: responseHeaders,
     });
   } catch (error) {
     console.error(`Error comunicando con ${service}:`, error);
