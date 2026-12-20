@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, Clock3, Edit3, Plus, Search, Trash2 } from "lucide-react";
+import { Activity, CalendarDays, Clock3, Edit3, Mail, MapPin, MoreVertical, Phone, Plus, Search, Target, Trash2, UserRound, X } from "lucide-react";
 import { fullName } from "@/lib/patients";
 import { usePatients } from "@/components/patients/patient-provider";
 import { ConfirmDialog, EmptyState, ErrorAlert, LoadingState, Pagination, StatusBadge } from "@/components/ui/workspace-ui";
@@ -15,6 +15,7 @@ export default function PatientsPage() {
   const [archiving, setArchiving] = useState<{ id: string; name: string } | null>(null);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const normalizedQuery = query.trim().toLowerCase();
   const rows = patients.filter((patient) =>
     [fullName(patient), patient.preferredName, patient.document, patient.email, patient.city]
@@ -24,6 +25,7 @@ export default function PatientsPage() {
   );
   const pageSize = 8, pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const visible = rows.slice((page - 1) * pageSize, page * pageSize);
+  const selected = rows.find((patient) => patient.id === selectedId) || null;
   useEffect(() => setPage(1), [query, status]);
   async function archive() { if (!archiving) return; try { setBusy(true); setActionError(""); await remove(archiving.id); setArchiving(null); } catch (e) { setActionError(e instanceof Error ? e.message : "No se pudo archivar."); setArchiving(null); } finally { setBusy(false); } }
 
@@ -60,76 +62,29 @@ export default function PatientsPage() {
           <label><span className="sr-only">Filtrar pacientes por estado</span><select className="field !mt-0" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">Todos los estados</option><option value="Activo">Activos</option><option value="Inactivo">Inactivos</option></select></label>
         </div>
 
-        {!ready ? <LoadingState label="Cargando pacientes…"/> : rows.length === 0 ? <EmptyState title="No se encontraron pacientes" detail={query || status !== "all" ? "Cambia la búsqueda o el filtro de estado." : "Crea la primera ficha administrativa para comenzar."}/> : <><div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-400 dark:bg-emerald-950">
-              <tr>
-                <th className="p-4">Paciente</th>
-                <th>Contacto</th>
-                <th>Objetivo</th>
-                <th>Ubicación</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((patient) => (
-                <tr className="border-t dark:border-emerald-800" key={patient.id}>
-                  <td className="p-4">
-                    <strong>{fullName(patient)}</strong>
-                    <small className="block text-slate-500">
-                      {patient.documentType || "Documento"} {patient.document || "—"}
-                    </small>
-                  </td>
-                  <td>
-                    {patient.phone || "—"}
-                    <small className="block text-slate-500">{patient.email}</small>
-                  </td>
-                  <td className="max-w-52 truncate">{patient.objective || "Sin definir"}</td>
-                  <td>{patient.city || "—"}</td>
-                  <td>
-                    <StatusBadge value={patient.status}/>
-                  </td>
-                  <td>
-                    <div className="flex gap-1">
-                      <Link
-                        aria-label={`Atención integral de ${fullName(patient)}`}
-                        href={"/pacientes/" + patient.id + "/atencion"}
-                        className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-emerald-950"
-                      >
-                        <Activity className="h-4 w-4" />
-                      </Link>
-                      <Link
-                        aria-label={`Historial administrativo de ${fullName(patient)}`}
-                        href={"/pacientes/" + patient.id + "/historial"}
-                        className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-emerald-950"
-                      >
-                        <Clock3 className="h-4 w-4" />
-                      </Link>
-                      <Link
-                        aria-label={`Editar ${fullName(patient)}`}
-                        title="Editar"
-                        href={"/pacientes/" + patient.id + "/editar"}
-                        className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-emerald-950"
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </Link>
-                      <button
-                        aria-label={`Archivar ${fullName(patient)}`}
-                        onClick={() => setArchiving({ id: patient.id, name: fullName(patient) })}
-                        className="rounded-lg p-2 text-red-500 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {!ready ? <LoadingState label="Cargando pacientes…"/> : rows.length === 0 ? <EmptyState title="No se encontraron pacientes" detail={query || status !== "all" ? "Cambia la búsqueda o el filtro de estado." : "Crea la primera ficha administrativa para comenzar."}/> : <><div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+          {visible.map((patient) => {
+            const name = fullName(patient);
+            const initials = `${patient.names?.[0] || ""}${patient.lastNames?.[0] || ""}`.toUpperCase() || "P";
+            const photo = patient.photoPath && /^(https?:|data:|blob:)/.test(patient.photoPath) ? patient.photoPath : "";
+            return <article key={patient.id} role="button" tabIndex={0} aria-pressed={selectedId === patient.id} onClick={() => setSelectedId(patient.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedId(patient.id); } }} className={`group relative cursor-pointer rounded-2xl border bg-white/70 p-4 text-center shadow-sm backdrop-blur-xl transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-xl dark:bg-[#24112d]/60 ${selectedId === patient.id ? "border-violet-500 ring-2 ring-violet-300/60" : "border-violet-100/80 dark:border-violet-900"}`}>
+              <div className="absolute right-3 top-3 text-slate-400"><MoreVertical className="h-5 w-5" /></div>
+              <div className="relative mx-auto mt-2 h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-violet-200 via-violet-100 to-rose-100 shadow-lg dark:border-violet-900">
+                {photo ? <img src={photo} alt={`Foto de ${name}`} className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-emerald-500 via-violet-500 to-rose-400 text-3xl font-extrabold text-white">{initials}</div>}
+                <span className={`absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-white ${patient.status === "Activo" ? "bg-emerald-500" : "bg-slate-400"}`} aria-label={patient.status} />
+              </div>
+              <h2 className="mt-4 min-h-10 line-clamp-2 text-base font-bold text-[#24112d] dark:text-white">{name}</h2>
+              <p className="mt-1 truncate text-xs text-slate-500">{patient.objective || "Paciente registrado"}</p>
+            </article>;
+          })}
         </div><Pagination page={page} pages={pages} total={rows.length} onChange={setPage}/></>}
       </div>
+      {selected && <aside className="glass-panel mt-6 rounded-3xl p-6" aria-label={`Información de ${fullName(selected)}`}><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-4"><div className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-emerald-500 via-violet-500 to-rose-400 text-2xl font-extrabold text-white shadow-lg">{`${selected.names?.[0] || ""}${selected.lastNames?.[0] || ""}`.toUpperCase()}</div><div><p className="text-xs font-bold uppercase tracking-widest text-violet-600">Ficha del paciente</p><h2 className="mt-1 font-display text-2xl font-bold">{fullName(selected)}</h2><StatusBadge value={selected.status}/></div></div><button className="icon-button" aria-label="Cerrar información del paciente" onClick={() => setSelectedId(null)}><X className="h-5 w-5" /></button></div><div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Info icon={<CalendarDays/>} label="Fecha de nacimiento" value={selected.birthDate || "No registrada"}/><Info icon={<Phone/>} label="Teléfono" value={selected.phone || "No registrado"}/><Info icon={<Mail/>} label="Correo" value={selected.email || "No registrado"}/><Info icon={<MapPin/>} label="Ubicación" value={[selected.city, selected.country].filter(Boolean).join(", ") || "No registrada"}/></div><div className="mt-5 grid gap-3 rounded-2xl bg-violet-50/70 p-4 dark:bg-violet-950/40 sm:grid-cols-2"><Info icon={<Target/>} label="Objetivo" value={selected.objective || "Sin definir"}/><Info icon={<UserRound/>} label="Documento" value={`${selected.documentType || "Documento"} ${selected.document || "—"}`}/></div><div className="mt-6 flex flex-wrap gap-3"><Link className="primary-button" href={`/pacientes/${selected.id}/atencion`}><Activity className="h-4 w-4"/>Atención integral</Link><Link className="secondary-button" href={`/pacientes/${selected.id}/historial`}><Clock3 className="h-4 w-4"/>Ver historial</Link><Link className="secondary-button" href={`/pacientes/${selected.id}/editar`}><Edit3 className="h-4 w-4"/>Editar ficha</Link><button className="danger-button" onClick={() => setArchiving({ id: selected.id, name: fullName(selected) })}><Trash2 className="h-4 w-4"/>Archivar</button></div></aside>}
       {archiving && <ConfirmDialog title="Archivar paciente" detail={`La ficha de ${archiving.name} dejará de aparecer en la lista activa.`} confirmLabel="Archivar" busy={busy} onCancel={() => setArchiving(null)} onConfirm={() => void archive()}/>}
     </section>
   );
+}
+
+function Info({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return <div className="rounded-2xl border border-white/60 bg-white/55 p-4 dark:border-violet-900 dark:bg-violet-950/30"><div className="flex items-center gap-2 text-violet-600">{icon}<span className="text-xs font-semibold uppercase tracking-wide">{label}</span></div><p className="mt-2 truncate text-sm font-semibold">{value}</p></div>;
 }
